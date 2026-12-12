@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeft, ArrowUpRight, ChevronRight, PencilLine } from "lucide-react"
+import { CaretRight, PencilSimple } from "@phosphor-icons/react"
 
 import { PriceAlertIcon, StockBrandIcon } from "@/components/gentle-money/icons"
 import {
@@ -11,10 +11,19 @@ import {
   type SavedPriceAlert,
   type TcsChartRange,
 } from "@/lib/portfolio-data"
+import { playDialTick } from "@/lib/sound-fx"
+import {
+  GainLine,
+  Money,
+  ScreenBar,
+  Sheet,
+} from "@/components/gentle-money/gentle-parts"
 import { cn } from "@/lib/utils"
 
 interface TcsHoldingScreenProps {
   onBack: () => void
+  range: TcsChartRange
+  onRangeChange: (range: TcsChartRange) => void
   onSetAlert: () => void
   onEditAlert: () => void
   savedAlert: SavedPriceAlert | null
@@ -38,72 +47,99 @@ function TcsPerformanceChart({
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
   const points = TCS_PERFORMANCE_SERIES[range]
   const width = 326
-  const height = 128
+  const height = 132
   const padX = 6
-  const padTop = 14
-  const padBottom = 20
+  const padTop = 16
+  const padBottom = 22
+  const innerW = width - padX * 2
+  const innerH = height - padTop - padBottom
+  const floorY = height - padBottom
+
+  // Build dense stepped columns while preserving exact milestone stops
+  const barsData = React.useMemo(() => {
+    const out: Array<{
+      label: string
+      price: number
+      isMilestone: boolean
+      milestoneIdx?: number
+    }> = []
+    points.forEach((pt, idx) => {
+      out.push({
+        label: pt.label,
+        price: pt.price,
+        isMilestone: true,
+        milestoneIdx: idx,
+      })
+      const next = points[idx + 1]
+      if (next) {
+        const midPrice = Math.round((pt.price + next.price) / 2)
+        out.push({
+          label: pt.label,
+          price: midPrice,
+          isMilestone: false,
+        })
+      }
+    })
+    return out
+  }, [points])
 
   const values = [
-    ...points.map((p) => p.price),
+    ...barsData.map((b) => b.price),
     avgBuyPrice,
     ...(alertTriggerPrice !== undefined ? [alertTriggerPrice] : []),
   ]
-  const minVal = Math.min(...values) * 0.992
-  const maxVal = Math.max(...values) * 1.006
+  const minVal = Math.min(...values) * 0.985
+  const maxVal = Math.max(...values) * 1.005
   const span = maxVal - minVal || 1
-  const innerW = width - padX * 2
-  const innerH = height - padTop - padBottom
-
   const toY = (val: number) => padTop + (1 - (val - minVal) / span) * innerH
-
-  const coords = points.map((pt, idx) => ({
-    x:
-      points.length === 1
-        ? width / 2
-        : padX + (idx / (points.length - 1)) * innerW,
-    y: toY(pt.price),
-    label: pt.label,
-    price: pt.price,
-  }))
-
-  let path = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`
-  for (let i = 0; i < coords.length - 1; i++) {
-    const p0 = coords[i - 1] ?? coords[i]
-    const p1 = coords[i]
-    const p2 = coords[i + 1]
-    const p3 = coords[i + 2] ?? p2
-    const t = 0.2
-    const cp1x = p1.x + (p2.x - p0.x) * t
-    const cp1y = p1.y + (p2.y - p0.y) * t
-    const cp2x = p2.x - (p3.x - p1.x) * t
-    const cp2y = p2.y - (p3.y - p1.y) * t
-    path += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
-  }
-
-  const last = coords[coords.length - 1]
-  const area = `${path} L ${last.x.toFixed(1)} ${(height - padBottom).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(height - padBottom).toFixed(1)} Z`
 
   const avgY = toY(avgBuyPrice)
   const alertY = alertTriggerPrice !== undefined ? toY(alertTriggerPrice) : null
-  const activeCoord =
-    activeIndex !== null ? (coords[activeIndex] ?? last) : last
+
+  const slotW = innerW / barsData.length
+  const barW = Math.max(12, Math.min(24, slotW * 0.74))
+
+  const columns = barsData.map((bar, idx) => {
+    const x = padX + idx * slotW + (slotW - barW) / 2
+    const topY = toY(bar.price)
+    const colH = Math.max(10, floorY - topY)
+    return {
+      ...bar,
+      x,
+      topY,
+      colH,
+      centerX: x + barW / 2,
+    }
+  })
+
+  const defaultIdx = columns.length - 1
+  const focusedIdx = activeIndex ?? defaultIdx
+  const activeCol = columns[focusedIdx] ?? columns[defaultIdx]
 
   const handlePointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const relX = ((e.clientX - rect.left) / rect.width) * width
     let nearest = 0
     let bestDist = Infinity
-    coords.forEach((c, idx) => {
-      const dist = Math.abs(c.x - relX)
+    columns.forEach((col, idx) => {
+      const dist = Math.abs(col.centerX - relX)
       if (dist < bestDist) {
         bestDist = dist
         nearest = idx
       }
     })
+    if (nearest !== activeIndex) {
+      playDialTick(
+        Math.min(
+          25,
+          Math.max(1, Math.round(((nearest + 1) / columns.length) * 18))
+        )
+      )
+    }
     setActiveIndex(nearest)
     onInspectPoint({
-      label: coords[nearest].label,
-      price: coords[nearest].price,
+      label: columns[nearest].label,
+      price: columns[nearest].price,
     })
   }
 
@@ -118,37 +154,70 @@ function TcsPerformanceChart({
       viewBox={`0 0 ${width} ${height}`}
       className="w-full touch-none overflow-visible select-none"
       role="img"
-      aria-label={`TCS ${range} interactive performance chart`}
+      aria-label={`TCS ${range} interactive stepped column performance chart`}
       onPointerMove={handlePointer}
       onPointerDown={handlePointer}
       onPointerLeave={clearPointer}
     >
-      <defs>
-        <linearGradient id="tcs-area-grad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3F7D51" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#3F7D51" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
+      {/* Avg cost horizontal dotted baseline */}
       <line
         x1={padX}
         x2={width - padX}
         y1={avgY}
         y2={avgY}
-        stroke="#D4DDD0"
+        stroke="#6E8873"
         strokeWidth="1"
-        strokeDasharray="3 3"
+        strokeDasharray="2.5 3"
       />
-      <text
-        x={padX}
-        y={avgY - 4}
-        fill="#777E77"
-        fontSize="9.5"
-        fontWeight="500"
-      >
+      <text x={padX} y={avgY - 4} fill="#A3B5A4" fontSize="11" fontWeight="500">
         Avg ₹4,000
       </text>
 
+      {/* Stepped column bars */}
+      {columns.map((col, idx) => {
+        const isSelected = activeIndex === idx
+        const isLatest = activeIndex === null && idx === defaultIdx
+        const isDimmed = activeIndex !== null && activeIndex !== idx
+        const prevPrice = idx > 0 ? columns[idx - 1].price : col.price
+        const isUpStep = col.price >= prevPrice
+
+        const bodyColor =
+          isSelected || isLatest ? "#FFFFFF" : isUpStep ? "#3C6B45" : "#2C4534"
+        const capColor =
+          isSelected || isLatest ? "#FFFFFF" : isUpStep ? "#93D68F" : "#7E9582"
+
+        return (
+          <g
+            key={`${range}-${idx}`}
+            opacity={isDimmed ? 0.45 : 1}
+            className="animate-gm-bar-rise transition-opacity duration-150"
+            style={{ animationDelay: `${idx * 24}ms` }}
+          >
+            {/* Column body */}
+            <rect
+              x={Number(col.x.toFixed(2))}
+              y={Number(col.topY.toFixed(2))}
+              width={Number(barW.toFixed(2))}
+              height={Number(col.colH.toFixed(2))}
+              rx="3"
+              fill={bodyColor}
+              className="transition-colors duration-150"
+            />
+            {/* Solid top cap */}
+            <rect
+              x={Number(col.x.toFixed(2))}
+              y={Number(col.topY.toFixed(2))}
+              width={Number(barW.toFixed(2))}
+              height="3"
+              rx="1.5"
+              fill={capColor}
+              className="transition-colors duration-150"
+            />
+          </g>
+        )
+      })}
+
+      {/* Alert trigger target reference line */}
       {alertY !== null && alertTriggerPrice !== undefined && (
         <>
           <line
@@ -156,17 +225,26 @@ function TcsPerformanceChart({
             x2={width - padX}
             y1={alertY}
             y2={alertY}
-            stroke="#B24644"
-            strokeOpacity="0.55"
-            strokeWidth="1"
+            stroke="#FF9C94"
+            strokeOpacity="0.65"
+            strokeWidth="1.1"
             strokeDasharray="2.5 3"
           />
+          {/* Solid tag, so the price stays readable over the bars */}
+          <rect
+            x={width - padX - 80}
+            y={alertY - 9}
+            width={80}
+            height={18}
+            rx={9}
+            fill="#FF9C94"
+          />
           <text
-            x={width - padX}
-            y={alertY + 11}
-            textAnchor="end"
-            fill="#B24644"
-            fontSize="9.5"
+            x={width - padX - 40}
+            y={alertY + 4}
+            textAnchor="middle"
+            fill="#13261A"
+            fontSize="11.5"
             fontWeight="600"
           >
             Alert {formatInrCompact(alertTriggerPrice)}
@@ -174,70 +252,52 @@ function TcsPerformanceChart({
         </>
       )}
 
-      <path
-        d={area}
-        fill="url(#tcs-area-grad)"
-        className="animate-gm-area-in"
-      />
-      <path
-        d={path}
-        pathLength={1}
-        fill="none"
-        stroke="#315B37"
-        strokeWidth="2"
-        strokeLinecap="round"
-        className="animate-gm-line-draw"
-      />
-
-      {/* Interactive Scrubbing Crosshair */}
+      {/* Scrubbing hairline + active cap indicator */}
       {activeIndex !== null && (
-        <line
-          x1={activeCoord.x}
-          x2={activeCoord.x}
-          y1={padTop}
-          y2={height - padBottom}
-          stroke="#91AD83"
-          strokeWidth="1"
-          strokeDasharray="2 2"
-        />
+        <>
+          <line
+            x1={activeCol.centerX}
+            x2={activeCol.centerX}
+            y1={padTop - 4}
+            y2={floorY}
+            stroke="#A9C088"
+            strokeWidth="1"
+            strokeDasharray="2 2"
+          />
+          <circle
+            cx={activeCol.centerX}
+            cy={Math.max(4, activeCol.topY - 5)}
+            r="2.5"
+            fill="#FFFFFF"
+          />
+        </>
       )}
 
-      <g className={activeIndex === null ? "animate-gm-dot-in" : undefined}>
-        <circle
-          cx={activeCoord.x}
-          cy={activeCoord.y}
-          r="5.5"
-          fill="#315B37"
-          fillOpacity="0.16"
-          className="transition-all duration-75"
-        />
-        <circle
-          cx={activeCoord.x}
-          cy={activeCoord.y}
-          r="2.9"
-          fill="#315B37"
-          className="transition-all duration-75"
-        />
-      </g>
-
-      {coords.map((c, idx) => {
+      {/* Milestone axis labels */}
+      {columns.map((c, idx) => {
+        if (!c.isMilestone) return null
+        const mIdx = c.milestoneIdx ?? 0
         if (
-          idx !== 0 &&
-          idx !== Math.floor(coords.length / 2) &&
-          idx !== coords.length - 1
+          mIdx !== 0 &&
+          mIdx !== Math.floor(points.length / 2) &&
+          mIdx !== points.length - 1
         ) {
           return null
         }
         return (
           <text
             key={`${c.label}-${idx}`}
-            x={c.x}
+            x={c.centerX}
             y={height - 3}
             textAnchor={
-              idx === 0 ? "start" : idx === coords.length - 1 ? "end" : "middle"
+              mIdx === 0
+                ? "start"
+                : mIdx === points.length - 1
+                  ? "end"
+                  : "middle"
             }
-            fill="#777E77"
-            fontSize="9.5"
+            fill="#A3B5A4"
+            fontSize="11.5"
           >
             {c.label}
           </text>
@@ -249,194 +309,112 @@ function TcsPerformanceChart({
 
 export function TcsHoldingScreen({
   onBack,
+  range,
+  onRangeChange,
   onSetAlert,
   onEditAlert,
   savedAlert,
   showIosChrome = false,
   transitionClass = "animate-gm-push",
 }: TcsHoldingScreenProps) {
-  const [range, setRange] = React.useState<TcsChartRange>("3M")
   const [inspectedPoint, setInspectedPoint] = React.useState<{
     label: string
     price: number
   } | null>(null)
   const tcs = STOCK_HOLDINGS[0]
 
+  const position = [
+    { label: "Shares owned", value: String(tcs.shares) },
+    { label: "Average buy price", value: formatInrCompact(tcs.avgBuyPrice) },
+    { label: "Amount invested", value: formatInrCompact(tcs.investedValue) },
+    { label: "Current value", value: formatInrCompact(tcs.currentValue) },
+  ]
+
   return (
-    <div className={cn("flex flex-col bg-[#F7F8F5] pb-32", transitionClass)}>
-      {/* Clean header + Frosted TCS Hero Card */}
-      <section
-        className={cn("px-4 pb-4", showIosChrome ? "pt-[52px]" : "pt-3")}
-      >
-        <div className="relative flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label="Back to Stocks Category"
-            className="inline-flex h-8.5 items-center gap-1 rounded-full border border-[#E9ECE6] bg-white pr-3 pl-2.5 text-[12px] font-medium text-[#20251F] shadow-[0_1px_3px_rgba(32,37,31,0.04)] transition-all hover:bg-[#FAFBF8] active:scale-[0.96]"
-          >
-            <ArrowLeft className="size-3.5" strokeWidth={1.85} />
-            <span>Stocks</span>
-          </button>
+    <div
+      className={cn("flex min-h-full flex-col bg-[#13261A]", transitionClass)}
+    >
+      <ScreenBar
+        title={tcs.symbol}
+        onBack={onBack}
+        backLabel="Back to Stocks Category"
+        showIosChrome={showIosChrome}
+        right={<StockBrandIcon symbol={tcs.symbol} monogram={tcs.monogram} />}
+      />
 
-          <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#20251F] px-3 py-1.5 font-display text-[12px] leading-none font-semibold tracking-[-0.015em] text-white shadow-[0_2px_10px_rgba(32,37,31,0.14)] select-none">
-            {tcs.exchange} · Equity
-          </span>
-
-          <span className="w-16" aria-hidden="true" />
+      <section aria-label="TCS price" className="px-4 pt-4 pb-6 text-white">
+        <h1 className="text-[14px] text-[#A3B5A4]">
+          {inspectedPoint
+            ? `${tcs.company}, ${inspectedPoint.label}`
+            : `${tcs.company} · ${tcs.exchange}`}
+        </h1>
+        <p className="mt-1 -ml-[3px] text-[46px] leading-[1.08] font-medium tracking-[-0.045em]">
+          <Money value={inspectedPoint?.price ?? tcs.currentPrice} />
+        </p>
+        <div className="mt-2">
+          <GainLine
+            gain={formatInrCompact(tcs.gain)}
+            percent={`${tcs.returnPct.toFixed(0)}%`}
+            note={`on ${formatInrCompact(tcs.investedValue)} invested`}
+          />
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-[20px] border border-[#E3EAE0] bg-[radial-gradient(ellipse_90%_65%_at_75%_108%,rgba(145,173,131,0.34),rgba(235,244,237,0.22)_52%,rgba(255,255,255,1)_84%)] p-4.5 shadow-[0_8px_24px_-12px_rgba(49,91,55,0.12)]">
-          <div className="flex items-center gap-2.5">
-            <StockBrandIcon
-              symbol={tcs.symbol}
-              monogram={tcs.monogram}
-              className="size-10"
-            />
-            <div>
-              <h1 className="text-[15.5px] leading-tight font-semibold tracking-[-0.015em] text-[#20251F]">
-                {tcs.fullTitle}
-              </h1>
-              <p className="text-[11.5px] text-[#5A6358]">
-                {inspectedPoint
-                  ? `${inspectedPoint.label} reference`
-                  : "Current market price"}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-3.5 flex items-baseline justify-between gap-2">
-            <span className="flex items-start leading-none">
-              <span className="mt-1 mr-1 font-display text-[17px] font-medium text-[#35633A]/75">
-                ₹
-              </span>
-              <span className="font-financial font-display text-[34px] font-medium tracking-[-0.035em] text-[#35633A]">
-                {formatInrCompact(
-                  inspectedPoint?.price ?? tcs.currentPrice
-                ).replace("₹", "")}
-              </span>
-              <span className="font-financial mt-1 ml-0.5 font-display text-[16px] font-normal text-[#35633A]/75">
-                .00
-              </span>
-            </span>
-            <span className="font-financial inline-flex items-center gap-1 rounded-full border border-[#E6ECE3] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#2E6A40] shadow-[0_1px_2px_rgba(32,37,31,0.03)]">
-              <ArrowUpRight className="size-3.5" strokeWidth={2} />+
-              {formatInrCompact(tcs.gain)} (+{tcs.returnPct.toFixed(0)}%)
-            </span>
-          </div>
-        </div>
-      </section>
-
-      <div className="space-y-4 px-4">
-        {/* Interactive Scrubbable Performance Chart */}
-        <section className="animate-gm-rise rounded-[17px] border border-[#E9ECE6] bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-[12.5px] font-semibold text-[#20251F]">
-              {inspectedPoint
-                ? `${inspectedPoint.label} · ${formatInrCompact(inspectedPoint.price)}`
-                : "Performance"}
-            </span>
-            <div
-              role="group"
-              aria-label="TCS performance range"
-              className="inline-flex items-center rounded-full bg-[#F4F6F2] p-0.5"
-            >
-              {CHART_RANGES.map((item) => {
-                const active = item === range
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => {
-                      setRange(item)
-                      setInspectedPoint(null)
-                    }}
-                    aria-pressed={active}
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-all active:scale-[0.95]",
-                      active
-                        ? "bg-white text-[#315B37] shadow-[0_1px_2px_rgba(32,37,31,0.06)]"
-                        : "text-[#777E77] hover:text-[#20251F]"
-                    )}
-                  >
-                    {item}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
+        <div className="mt-5">
           <TcsPerformanceChart
             range={range}
             avgBuyPrice={tcs.avgBuyPrice}
             alertTriggerPrice={savedAlert?.triggerPrice}
             onInspectPoint={setInspectedPoint}
           />
-        </section>
+        </div>
 
-        {/* Position Details Card */}
-        <section
-          className="animate-gm-rise overflow-hidden rounded-[17px] border border-[#E9ECE6] bg-white"
-          style={{ animationDelay: "45ms" }}
+        <div
+          role="group"
+          aria-label="TCS performance range"
+          className="mt-4 grid grid-cols-4 gap-1"
         >
-          <dl className="divide-y divide-[#F0F3ED] text-[13px]">
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Shares owned</dt>
-              <dd className="font-financial font-semibold text-[#20251F]">
-                {tcs.shares}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Average purchase price</dt>
-              <dd className="font-financial font-semibold text-[#20251F]">
-                {formatInrCompact(tcs.avgBuyPrice)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Current market price</dt>
-              <dd className="font-financial font-semibold text-[#20251F]">
-                {formatInrCompact(tcs.currentPrice)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Amount invested</dt>
-              <dd className="font-financial font-semibold text-[#20251F]">
-                {formatInrCompact(tcs.investedValue)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Current value</dt>
-              <dd className="font-financial font-semibold text-[#20251F]">
-                {formatInrCompact(tcs.currentValue)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between px-4 py-3">
-              <dt className="text-[#777E77]">Total gain</dt>
-              <dd className="font-financial font-semibold text-[#2E6A40]">
-                +{formatInrCompact(tcs.gain)} (+{tcs.returnPct.toFixed(0)}%)
-              </dd>
-            </div>
-          </dl>
-        </section>
+          {CHART_RANGES.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => {
+                onRangeChange(item)
+                setInspectedPoint(null)
+              }}
+              aria-pressed={item === range}
+              className={cn(
+                "h-11 rounded-full text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#93D68F]",
+                item === range
+                  ? "bg-white/14 text-white"
+                  : "text-[#A3B5A4] hover:text-white"
+              )}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </section>
 
-        {/* Refined Price Alert Section */}
+      <Sheet className="pb-32">
+        {/* Alert comes first so it is easy to find and edit */}
         <section
           aria-labelledby="price-alert-heading"
-          className="animate-gm-rise rounded-[17px] border border-[#E9ECE6] bg-white p-4"
-          style={{ animationDelay: "90ms" }}
+          className="rounded-[24px] bg-[#F4F6F1] p-4"
         >
           <div className="flex items-center justify-between gap-2">
             <h2
               id="price-alert-heading"
-              className="text-[13px] font-semibold text-[#777E77]"
+              className="text-[13px] font-medium text-[#5F675C]"
             >
               Price Alert
             </h2>
             {savedAlert && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4ED] px-2.5 py-0.5 text-[11px] font-semibold text-[#2E6A40]">
-                <span className="size-1.5 rounded-full bg-[#2E6A40]" />
-                Active
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F4E1] px-2.5 py-0.5 text-[12px] font-medium text-[#198038]">
+                  <span className="size-1.5 rounded-full bg-[#198038]" />
+                  Active
+                </span>
+              </div>
             )}
           </div>
 
@@ -445,10 +423,10 @@ export function TcsHoldingScreen({
               <div className="flex items-start gap-3">
                 <PriceAlertIcon active={false} />
                 <div>
-                  <p className="text-[14.5px] font-semibold text-[#20251F]">
+                  <p className="text-[14.5px] font-medium text-[#141A13]">
                     Set a price alert
                   </p>
-                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#777E77]">
+                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F675C]">
                     Get notified when TCS reaches your target price.
                   </p>
                 </div>
@@ -457,10 +435,10 @@ export function TcsHoldingScreen({
               <button
                 type="button"
                 onClick={onSetAlert}
-                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[14px] bg-[#315B37] px-4 text-[13.5px] font-semibold text-white transition-all hover:bg-[#284C2D] active:scale-[0.98]"
+                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#2F5D1E] px-4 text-[13.5px] font-semibold text-white transition-all hover:bg-[#264C18] active:scale-[0.98]"
               >
                 <span>Set Alert</span>
-                <ChevronRight className="size-4" strokeWidth={1.9} />
+                <CaretRight className="size-4" weight="bold" />
               </button>
             </div>
           ) : (
@@ -468,13 +446,13 @@ export function TcsHoldingScreen({
               <div className="flex items-start gap-3">
                 <PriceAlertIcon active={true} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-semibold text-[#20251F]">
+                  <p className="text-[14.5px] font-medium text-[#141A13]">
                     {savedAlert.dropPct}% drop · Trigger{" "}
-                    <span className="font-financial text-[#315B37]">
+                    <span className="font-financial text-[#2F5D1E]">
                       {formatInrCompact(savedAlert.triggerPrice)}
                     </span>
                   </p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-[#777E77]">
+                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F675C]">
                     Notify when TCS falls to{" "}
                     {formatInrCompact(savedAlert.triggerPrice)} or below
                     (reference {formatInrCompact(savedAlert.referencePrice)}).
@@ -485,15 +463,29 @@ export function TcsHoldingScreen({
               <button
                 type="button"
                 onClick={onEditAlert}
-                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-[14px] border border-[#DCE5D9] bg-[#F7F8F5] px-4 text-[13px] font-semibold text-[#315B37] transition-all hover:bg-[#EDF3EB] active:scale-[0.98]"
+                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-[14px] font-medium text-[#2F5D1E] transition-all hover:bg-[#EAF1E4] active:scale-[0.98]"
               >
-                <PencilLine className="size-3.5" strokeWidth={1.85} />
+                <PencilSimple className="size-3.5" weight="bold" />
                 <span>Edit Alert</span>
               </button>
             </div>
           )}
         </section>
-      </div>
+
+        <h2 className="mt-7 text-[19px] font-medium tracking-[-0.015em]">
+          Your position
+        </h2>
+        <dl className="mt-3.5 grid grid-cols-2 gap-2.5">
+          {position.map((item) => (
+            <div key={item.label} className="rounded-[20px] bg-[#F4F6F1] p-4">
+              <dt className="text-[13px] text-[#5F675C]">{item.label}</dt>
+              <dd className="mt-1 text-[20px] font-medium tracking-[-0.025em]">
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Sheet>
     </div>
   )
 }

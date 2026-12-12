@@ -15,109 +15,115 @@ export const COLOR_PALETTE: ColorToken[] = [
   {
     name: "Canvas Background",
     token: "--gm-bg",
-    hex: "#F7F8F5",
-    usage: "Primary app canvas, subtle muted surface behind cards",
+    hex: "#F4F6F1",
+    usage: "Tiles and controls that sit on a white sheet",
+  },
+  {
+    name: "Forest",
+    token: "--gm-forest",
+    hex: "#13261A",
+    usage: "Portfolio screen tops, market breadth band, selected chips",
+    contrastNote: "16:1 with #FFFFFF",
   },
   {
     name: "Primary Green",
     token: "--gm-green",
-    hex: "#315B37",
-    usage: "Active navigation indicator, primary pills, key brand accents",
+    hex: "#2F5D1E",
+    usage: "Main buttons, text links, focus outlines",
     contrastNote: "7.8:1 on #FFFFFF",
   },
   {
     name: "Secondary Sage",
     token: "--gm-sage",
-    hex: "#91AD83",
+    hex: "#A9C088",
     usage: "Profile badge tint, secondary chart accents, focus rings",
   },
   {
     name: "Dark Text",
     token: "--gm-ink",
-    hex: "#20251F",
+    hex: "#141A13",
     usage: "Headings, index values, tickers, primary financial numerals",
-    contrastNote: "14.4:1 on #F7F8F5",
+    contrastNote: "16.3:1 on #F4F6F1",
   },
   {
     name: "Secondary Text",
     token: "--gm-muted",
-    hex: "#777E77",
+    hex: "#5F675C",
     usage: "Company names, timestamps, labels, inactive nav items",
-    contrastNote: "4.6:1 on #FFFFFF",
+    contrastNote: "6.7:1 on #FFFFFF",
   },
   {
-    name: "Card Surface",
+    name: "Sheet Surface",
     token: "--gm-surface",
     hex: "#FFFFFF",
-    usage: "Index cards, stock discovery container, sector intelligence card",
+    usage: "Market Home background and the sheets over forest",
   },
   {
     name: "Hairline Border",
     token: "--gm-border",
-    hex: "#E9ECE6",
-    usage: "1px card boundaries replacing heavy shadows and dark dividers",
+    hex: "#E6E9E2",
+    usage: "Popover edges and logo outlines",
   },
   {
     name: "Positive Movement",
     token: "--gm-pos",
-    hex: "#2E6A40",
+    hex: "#198038",
     usage:
-      "Muted green gains, advancing stocks, upward sparklines (#EBF4ED fill)",
+      "Muted green gains, advancing stocks, upward sparklines (#E6F4E1 fill)",
   },
   {
     name: "Negative Movement",
     token: "--gm-neg",
-    hex: "#B24644",
+    hex: "#C93A32",
     usage:
-      "Muted red declines, declining stocks, downward sparklines (#FBEFEF fill)",
+      "Muted red declines, declining stocks, downward sparklines (#FBEDEB fill)",
   },
 ]
 
 export const TYPOGRAPHY_SCALE = [
   {
     role: "Hero Wealth Display",
-    spec: "Plus Jakarta Sans · 36px SemiBold (600) · -0.035em",
+    spec: "Figtree · 46–50px Medium (500) · -0.045em · faded decimals",
     sample: "₹10,62,000.00",
-    classes:
-      "font-display font-financial text-[28px] font-semibold tracking-[-0.035em] text-[#20251F]",
+    classes: "font-display text-[40px] font-medium tracking-[-0.045em]",
   },
   {
     role: "Section Heading",
-    spec: "Plus Jakarta Sans · 18px SemiBold (600) · -0.02em",
-    sample: "Market Overview",
+    spec: "Figtree · 19px Medium (500) · -0.015em",
+    sample: "What you own",
     classes:
-      "font-display text-[17px] font-semibold tracking-[-0.015em] text-[#20251F]",
+      "font-display text-[19px] font-medium tracking-[-0.015em] text-[#141A13]",
   },
   {
     role: "Index Value",
-    spec: "Plus Jakarta Sans · 18–21px SemiBold (600) · Tabular",
+    spec: "Figtree · 20–30px Medium (500) · -0.03em",
     sample: "24,618.40",
     classes:
-      "font-display font-financial text-[18px] font-semibold tracking-[-0.02em] text-[#20251F]",
+      "font-display text-[22px] font-medium tracking-[-0.02em] text-[#141A13]",
   },
   {
     role: "Row Primary / Ticker",
-    spec: "Inter · 14px SemiBold (600) · -0.01em",
+    spec: "Figtree · 15px Medium (500) · -0.01em",
     sample: "BAJAJHLDNG",
-    classes: "text-[14px] font-semibold tracking-[-0.01em] text-[#20251F]",
+    classes: "text-[15px] font-medium tracking-[-0.01em] text-[#141A13]",
   },
   {
     role: "Financial Price",
-    spec: "Inter · 14px SemiBold (600) · Tabular Nums",
+    spec: "Figtree · 15px Medium (500) · Tabular Nums",
     sample: "₹11,833.00",
-    classes: "text-[14px] font-semibold text-[#20251F] font-financial",
+    classes: "text-[15px] font-medium text-[#141A13] font-financial",
   },
   {
     role: "Supporting Description",
-    spec: "Inter · 12px Regular (400) · #777E77",
+    spec: "Figtree · 13px Regular (400) · #5F675C",
     sample: "Bajaj Holdings & Investment Ltd.",
-    classes: "text-[12px] font-normal text-[#777E77]",
+    classes: "text-[13px] font-normal text-[#5F675C]",
   },
   {
-    role: "Movement Pill & Micro Label",
-    spec: "Inter · 11.5px Medium (500) · Tabular Nums",
+    role: "Movement & Small Label",
+    spec: "Figtree · 12.5px Medium (500) · Tabular Nums",
     sample: "+3.58%  ·  666 stocks",
-    classes: "text-[11.5px] font-medium text-[#2E6A40] font-financial",
+    classes: "text-[12.5px] font-medium text-[#198038] font-financial",
   },
 ]
 
@@ -152,40 +158,50 @@ export const SPACING_SCALE = [
 
 export const RADIUS_SCALE = [
   {
-    name: "Control / CTA",
-    px: "14px",
-    usage: "Buttons, summary tiles, filter chips",
+    name: "Logo / Icon Tile",
+    px: "10px",
+    usage: "Stock logos and category icons",
   },
   {
-    name: "Index Sub-card",
+    name: "Index Chip",
     px: "16px",
-    usage: "NIFTY 50, SENSEX, NIFTY BANK, NIFTY 500",
+    usage: "Index switcher, rows, popovers",
   },
   {
-    name: "Primary Card",
-    px: "17px",
-    usage: "Grouped holdings, categories, alert cards",
-  },
-  {
-    name: "Drawer & Bottom Dock",
+    name: "Detail Tile",
     px: "20px",
-    usage: "Detail drawer and floating bottom navigation",
+    usage: "Position details and alert summaries",
+  },
+  {
+    name: "Asset Tile",
+    px: "24px",
+    usage: "Asset, sector and cross-market tiles",
+  },
+  {
+    name: "Screen Sheet",
+    px: "32px",
+    usage: "White sheets that meet the forest background",
+  },
+  {
+    name: "Button",
+    px: "Full",
+    usage: "Buttons, filters, presets and the dock",
   },
 ]
 
 export const DESIGN_GUARDRAILS = {
   do: [
-    "Use 1px #E9ECE6 borders on #FFFFFF cards over #F7F8F5 canvas",
+    "Lead each screen with one large number, then a white sheet over forest",
     "Enforce tabular numerals on every price, index, count, and % delta",
-    "Keep positive (#2E6A40) and negative (#B24644) indicators calm and editorial",
+    "Keep positive (#198038) and negative (#C93A32) indicators calm and editorial",
     "Reserve horizontal scrolling strictly for category tabs and asset stacks",
     "Maintain 104px bottom clearance so the floating dock never hides rows",
   ],
   avoid: [
-    "Purple gradients or decorative ambient status-bar glows",
+    "Gradients or glows behind numbers",
     "Heavy frosted glassmorphism blurring underlying text",
     "Generic 3D glossy icons or AI-generated illustrations",
     "Card-inside-card nesting or heavy drop shadows",
-    "Oversized display numerals that break mobile 390px scannability",
+    "More than one oversized number on a screen",
   ],
 }

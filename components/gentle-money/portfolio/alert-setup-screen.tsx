@@ -2,14 +2,16 @@
 
 import * as React from "react"
 import {
-  ArrowLeft,
   Check,
-  Loader2,
+  CircleNotch,
+  DotsThree,
   Minus,
-  MoreHorizontal,
   Plus,
-} from "lucide-react"
+  SpeakerHigh,
+  SpeakerSlash,
+} from "@phosphor-icons/react"
 
+import { ScreenBar, Sheet } from "@/components/gentle-money/gentle-parts"
 import { AnimatedCurrency } from "@/components/gentle-money/portfolio/animated-currency"
 import {
   DropdownMenu,
@@ -23,6 +25,13 @@ import {
   formatInrCompact,
   STOCK_HOLDINGS,
 } from "@/lib/portfolio-data"
+import {
+  isSoundEnabled,
+  playConfirmChime,
+  playDialTick,
+  primeAudio,
+  setSoundOn,
+} from "@/lib/sound-fx"
 import { cn } from "@/lib/utils"
 
 interface AlertSetupScreenProps {
@@ -50,275 +59,307 @@ export function AlertSetupScreen({
   showIosChrome = false,
   transitionClass = "animate-gm-push",
 }: AlertSetupScreenProps) {
+  const [soundEnabled, setSoundEnabled] = React.useState(isSoundEnabled)
+  const isScrubbingRef = React.useRef(false)
   const tcs = STOCK_HOLDINGS[0]
   const triggerPrice = calculateTriggerPrice(tcs.currentPrice, dropPct)
 
+  const toggleSound = (on: boolean) => {
+    setSoundOn(on)
+    setSoundEnabled(on)
+  }
+
+  const commitDropPct = React.useCallback(
+    (next: number) => {
+      const clamped = Math.min(25, Math.max(1, next))
+      if (clamped === dropPct) return
+      if (soundEnabled) {
+        const isAnchor = (ALERT_DROP_PRESETS as readonly number[]).includes(
+          clamped
+        )
+        playDialTick(clamped, isAnchor)
+      }
+      onChangeDropPct(clamped)
+    },
+    [dropPct, onChangeDropPct, soundEnabled]
+  )
+
   const handleStep = (delta: number) => {
-    const next = Math.min(25, Math.max(1, dropPct + delta))
-    onChangeDropPct(next)
+    commitDropPct(dropPct + delta)
+  }
+
+  const updateFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const ratio = Math.min(
+      0.9999,
+      Math.max(0, (e.clientX - rect.left) / rect.width)
+    )
+    const nextPct = Math.min(25, Math.max(1, Math.floor(ratio * 25) + 1))
+    commitDropPct(nextPct)
   }
 
   return (
     <div
-      className={cn(
-        "flex min-h-full flex-col justify-between bg-[#F7F8F5]",
-        transitionClass
-      )}
+      onPointerDownCapture={primeAudio}
+      className={cn("flex min-h-full flex-col bg-[#13261A]", transitionClass)}
     >
-      <div>
-        {/* Header bar with centered dark mode badge */}
-        <div
-          className={cn(
-            "relative px-4 pb-5",
-            showIosChrome ? "pt-[52px]" : "pt-3"
-          )}
-        >
-          <div className="relative flex items-center justify-between">
+      <ScreenBar
+        title={isEditing ? "Edit price alert" : "New price alert"}
+        onBack={onCancel}
+        backLabel="Back to TCS Holding"
+        showIosChrome={showIosChrome}
+        right={
+          <div className="flex gap-2">
             <button
               type="button"
-              onClick={onCancel}
-              aria-label="Back to TCS Holding"
-              className="inline-flex h-8.5 items-center gap-1 rounded-full border border-[#E9ECE6] bg-white pr-3 pl-2.5 text-[12px] font-medium text-[#20251F] shadow-[0_1px_3px_rgba(32,37,31,0.04)] transition-all hover:bg-[#FAFBF8] active:scale-[0.96]"
+              onClick={() => {
+                const next = !soundEnabled
+                toggleSound(next)
+                if (next) playDialTick(dropPct, true)
+              }}
+              aria-label={
+                soundEnabled ? "Mute meter sound" : "Enable meter sound"
+              }
+              title={soundEnabled ? "Sound on" : "Sound muted"}
+              className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/16 focus-visible:outline-2 focus-visible:outline-[#93D68F]"
             >
-              <ArrowLeft className="size-3.5" strokeWidth={1.85} />
-              <span>TCS</span>
+              {soundEnabled ? (
+                <SpeakerHigh className="size-[18px]" weight="bold" />
+              ) : (
+                <SpeakerSlash className="size-[18px]" weight="bold" />
+              )}
             </button>
-
-            <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-[#20251F] px-3 py-1.5 font-display text-[12px] leading-none font-semibold tracking-[-0.015em] text-white shadow-[0_2px_10px_rgba(32,37,31,0.14)] select-none">
-              {isEditing ? "Edit Alert" : "Price Alert"}
-            </span>
-
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
                   aria-label="Alert preview options"
                   className={cn(
-                    "flex size-8.5 items-center justify-center rounded-full border transition-colors",
+                    "flex size-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[#93D68F]",
                     simulateFailure
-                      ? "border-[#F0D5D5] bg-[#FBEFEF] text-[#B24644]"
-                      : "border-[#E9ECE6] bg-white text-[#20251F] shadow-[0_1px_3px_rgba(32,37,31,0.04)] hover:bg-[#FAFBF8]"
+                      ? "bg-[#FF9C94] text-[#13261A]"
+                      : "bg-white/10 text-white hover:bg-white/16"
                   )}
                 >
-                  <MoreHorizontal className="size-4" strokeWidth={1.8} />
+                  <DotsThree className="size-4" weight="bold" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
                 sideOffset={6}
-                className="w-52 rounded-2xl border border-[#E9ECE6] bg-white p-1.5 shadow-[0_12px_28px_-8px_rgba(32,37,31,0.12)] ring-0"
+                className="w-52 rounded-[16px] border border-[#E6E9E2] bg-white p-1.5 shadow-[0_12px_28px_-8px_rgba(10,13,18,0.12)] ring-0"
               >
                 <DropdownMenuItem
                   onClick={() => onToggleSimulateFailure(!simulateFailure)}
-                  className="flex cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-[12px] font-medium text-[#20251F] focus:bg-[#F7F8F5]"
+                  className="flex cursor-pointer items-center justify-between rounded-[8px] px-2.5 py-3 text-[13px] font-medium text-[#141A13] focus:bg-[#F4F6F1]"
                 >
                   <span>Simulate save failure</span>
                   {simulateFailure && (
-                    <Check
-                      className="size-3.5 text-[#B24644]"
-                      strokeWidth={2}
-                    />
+                    <Check className="size-3.5 text-[#C93A32]" weight="bold" />
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => toggleSound(!soundEnabled)}
+                  className="flex cursor-pointer items-center justify-between rounded-[8px] px-2.5 py-3 text-[13px] font-medium text-[#141A13] focus:bg-[#F4F6F1]"
+                >
+                  <span>Meter sound ticks</span>
+                  {soundEnabled && (
+                    <Check className="size-3.5 text-[#2F5D1E]" weight="bold" />
                   )}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+        }
+      />
 
-          {/* Luminous radial aura centered behind live trigger price */}
-          <div className="relative mt-5 py-2 text-center">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(145,173,131,0.34)_0%,rgba(223,232,216,0.18)_46%,rgba(247,248,245,0)_74%)]"
-            />
-            <div className="relative">
-              <p className="text-[12px] font-medium text-[#777E77]">
-                Stock: {tcs.symbol} · Current reference price{" "}
-                <span className="font-financial font-semibold text-[#20251F]">
-                  {formatInrCompact(tcs.currentPrice)}
-                </span>
-              </p>
+      <section aria-label="Trigger price" className="px-4 pt-4 pb-7 text-white">
+        <p className="text-[14px] text-[#A3B5A4]">
+          Tell me when {tcs.symbol} falls to
+        </p>
+        <p className="mt-1 -ml-[3px] text-[50px] leading-[1.08] font-medium tracking-[-0.045em]">
+          <AnimatedCurrency value={triggerPrice} />
+        </p>
+        <p className="font-financial mt-2 text-[14px] text-[#A3B5A4]">
+          <span className="font-medium text-white">{dropPct}% below</span>{" "}
+          today&apos;s {formatInrCompact(tcs.currentPrice)}
+        </p>
 
-              <p className="font-financial mt-3 font-display text-[44px] leading-none font-semibold tracking-[-0.035em] text-[#20251F]">
-                <AnimatedCurrency value={triggerPrice} />
-              </p>
-
-              <p className="font-financial mt-2.5 text-[12px] font-medium text-[#315B37]">
-                {formatInrCompact(tcs.currentPrice)} × (1 − {dropPct}/100) ={" "}
-                {formatInrCompact(triggerPrice)}
-              </p>
-
-              <p className="mt-2 text-[13px] font-medium text-[#20251F]">
-                Notify me when TCS falls to{" "}
-                <span className="font-financial font-semibold text-[#315B37]">
-                  {formatInrCompact(triggerPrice)}
-                </span>{" "}
-                or below.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Clean Configuration Card */}
-        <div className="px-4">
-          <div className="animate-gm-rise rounded-[17px] border border-[#E9ECE6] bg-white p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[13.5px] font-semibold text-[#20251F]">
-                Percentage price drop
-              </span>
-              <span className="font-financial rounded-full bg-[#EDF3EB] px-2.5 py-0.5 text-[12px] font-semibold text-[#315B37]">
-                −{dropPct}%
-              </span>
-            </div>
-
-            <div
-              role="radiogroup"
-              aria-label="Percentage drop presets"
-              className="mt-3.5 grid grid-cols-3 gap-2"
+        <div className="mt-6">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => handleStep(-1)}
+              disabled={dropPct <= 1}
+              aria-label="Decrease percentage drop"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-all hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-[#A9C088] focus-visible:outline-none active:scale-[0.94] disabled:opacity-40"
             >
-              {ALERT_DROP_PRESETS.map((preset) => {
-                const selected = dropPct === preset
+              <Minus className="size-4" weight="bold" />
+            </button>
+
+            <div
+              role="slider"
+              tabIndex={0}
+              aria-label="Fine percentage drop adjustment"
+              aria-valuemin={1}
+              aria-valuemax={25}
+              aria-valuenow={dropPct}
+              aria-valuetext={`${dropPct}% below today, ${formatInrCompact(triggerPrice)}`}
+              onPointerDown={(e) => {
+                isScrubbingRef.current = true
+                e.currentTarget.setPointerCapture(e.pointerId)
+                updateFromPointer(e)
+              }}
+              onPointerMove={(e) => {
+                if (isScrubbingRef.current) {
+                  updateFromPointer(e)
+                }
+              }}
+              onPointerUp={() => {
+                isScrubbingRef.current = false
+              }}
+              onPointerCancel={() => {
+                isScrubbingRef.current = false
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+                  e.preventDefault()
+                  handleStep(-1)
+                } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+                  e.preventDefault()
+                  handleStep(1)
+                }
+              }}
+              className="relative flex h-16 flex-1 cursor-ew-resize touch-none items-end justify-between rounded-lg outline-none select-none focus-visible:ring-2 focus-visible:ring-[#A9C088]"
+            >
+              {Array.from({ length: 25 }, (_, i) => {
+                const pctVal = i + 1
+                const isCurrent = pctVal === dropPct
+                // Same swelling marker as the portfolio ruler
+                const lens = 22 * Math.exp(-((pctVal - dropPct) ** 2) / 5)
+
                 return (
-                  <button
-                    key={preset}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onChangeDropPct(preset)}
-                    className={cn(
-                      "font-financial flex h-11 items-center justify-center rounded-[13px] border text-[14px] font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#91AD83] active:scale-[0.96]",
-                      selected
-                        ? "border-[#315B37] bg-[#315B37] text-white shadow-[0_2px_8px_-2px_rgba(49,91,55,0.3)]"
-                        : "border-[#E9ECE6] bg-[#F7F8F5] text-[#20251F] hover:border-[#D4DDD0]"
-                    )}
+                  <span
+                    key={pctVal}
+                    className="flex h-full flex-1 items-end justify-center"
                   >
-                    {preset}%
-                  </button>
+                    <span
+                      className={cn(
+                        "animate-gm-bar-rise rounded-full transition-[height,background-color] duration-150 ease-out",
+                        isCurrent
+                          ? "w-[6px] bg-white"
+                          : pctVal < dropPct
+                            ? "w-[3px] bg-[#93D68F]"
+                            : "w-[3px] bg-white/25"
+                      )}
+                      style={{
+                        height: isCurrent ? 56 : 18 + lens,
+                        animationDelay: `${i * 12}ms`,
+                      }}
+                    />
+                  </span>
                 )
               })}
             </div>
 
-            {/* Precision Tick Caliper Ruler inspired by minimalist dial UI */}
-            <div className="mt-3 rounded-[15px] border border-[#EDF0EA] bg-[#F7F8F5] px-3 py-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleStep(-1)}
-                  disabled={dropPct <= 1}
-                  aria-label="Decrease percentage drop"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#E9ECE6] bg-white text-[#20251F] shadow-[0_1px_2px_rgba(32,37,31,0.03)] transition-all hover:bg-[#EFF2EC] active:scale-[0.94] disabled:opacity-40"
-                >
-                  <Minus className="size-3.5" strokeWidth={2} />
-                </button>
-
-                <div
-                  role="slider"
-                  tabIndex={0}
-                  aria-label="Fine percentage drop adjustment"
-                  aria-valuemin={1}
-                  aria-valuemax={25}
-                  aria-valuenow={dropPct}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-                      e.preventDefault()
-                      handleStep(-1)
-                    } else if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-                      e.preventDefault()
-                      handleStep(1)
-                    }
-                  }}
-                  className="relative flex flex-1 items-end justify-between rounded-lg px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-[#91AD83]"
-                >
-                  {Array.from({ length: 25 }, (_, i) => {
-                    const pctVal = i + 1
-                    const isCurrent = pctVal === dropPct
-                    const isPresetTick =
-                      pctVal === 3 ||
-                      pctVal === 5 ||
-                      pctVal === 10 ||
-                      pctVal % 5 === 0
-                    return (
-                      <button
-                        key={pctVal}
-                        type="button"
-                        tabIndex={-1}
-                        onClick={() => onChangeDropPct(pctVal)}
-                        aria-label={`Set ${pctVal}% drop`}
-                        className="group flex h-7 flex-1 flex-col items-center justify-end outline-none"
-                      >
-                        <span
-                          className={cn(
-                            "w-[2px] rounded-full transition-all duration-150",
-                            isCurrent
-                              ? "h-6 bg-[#315B37] shadow-[0_0_8px_rgba(49,91,55,0.45)]"
-                              : isPresetTick
-                                ? "h-4 bg-[#9AA596] group-hover:bg-[#315B37]"
-                                : "h-2.5 bg-[#D4DCD0] group-hover:bg-[#91AD83]"
-                          )}
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleStep(1)}
-                  disabled={dropPct >= 25}
-                  aria-label="Increase percentage drop"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#E9ECE6] bg-white text-[#20251F] shadow-[0_1px_2px_rgba(32,37,31,0.03)] transition-all hover:bg-[#EFF2EC] active:scale-[0.94] disabled:opacity-40"
-                >
-                  <Plus className="size-3.5" strokeWidth={2} />
-                </button>
-              </div>
-              <div className="font-financial mt-1 flex items-center justify-between px-10 text-[9.5px] font-medium text-[#777E77]">
-                <span>1%</span>
-                <span>5%</span>
-                <span>10%</span>
-                <span>25%</span>
-              </div>
-            </div>
-
-            <p className="mt-3.5 border-t border-[#F0F3ED] pt-3 text-[12px] leading-relaxed text-[#777E77]">
-              This alert is based on the{" "}
-              <strong className="font-medium text-[#20251F]">
-                current reference price ({formatInrCompact(tcs.currentPrice)})
-              </strong>
-              , not your average purchase price (
-              {formatInrCompact(tcs.avgBuyPrice)}).
-            </p>
+            <button
+              type="button"
+              onClick={() => handleStep(1)}
+              disabled={dropPct >= 25}
+              aria-label="Increase percentage drop"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-all hover:bg-white/16 focus-visible:ring-2 focus-visible:ring-[#A9C088] focus-visible:outline-none active:scale-[0.94] disabled:opacity-40"
+            >
+              <Plus className="size-4" weight="bold" />
+            </button>
+          </div>
+          <div className="mx-14 mt-2 flex justify-between text-[12.5px] text-[#A3B5A4]">
+            <span>1%</span>
+            <span>25%</span>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Bottom Actions clear of Home Indicator */}
-      <div
-        className={cn("space-y-2 px-4 pt-4", showIosChrome ? "pb-8" : "pb-6")}
-      >
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={isSaving}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#315B37] px-4 text-[14px] font-semibold text-white transition-all hover:bg-[#284C2D] active:scale-[0.98] disabled:opacity-75"
+      <Sheet>
+        <h2 className="text-[19px] font-medium tracking-[-0.015em]">
+          Common drops
+        </h2>
+        <div
+          role="radiogroup"
+          aria-label="Percentage drop presets"
+          className="mt-3.5 grid grid-cols-3 gap-2"
         >
-          {isSaving ? (
-            <>
-              <Loader2 className="size-4 animate-spin" strokeWidth={2} />
-              <span>Saving alert…</span>
-            </>
-          ) : (
-            <span>Save Alert</span>
+          {ALERT_DROP_PRESETS.map((preset) => {
+            const selected = dropPct === preset
+            return (
+              <button
+                key={preset}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => commitDropPct(preset)}
+                className={cn(
+                  "font-financial flex h-12 items-center justify-center rounded-full text-[15px] font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#A9C088] active:scale-[0.96]",
+                  selected
+                    ? "bg-[#13261A] text-white"
+                    : "bg-[#F4F6F1] text-[#141A13] hover:bg-[#EDF0E9]"
+                )}
+              >
+                {preset}%
+              </button>
+            )
+          })}
+        </div>
+
+        <p className="mt-3.5 text-[13.5px] leading-relaxed text-[#5F675C]">
+          This alert is based on the{" "}
+          <strong className="font-medium text-[#141A13]">
+            current reference price ({formatInrCompact(tcs.currentPrice)})
+          </strong>
+          , not your average purchase price ({formatInrCompact(tcs.avgBuyPrice)}
+          ).
+        </p>
+        <p className="mt-2 text-[13.5px] leading-relaxed text-[#5F675C]">
+          We only send you a notification. Gentle never buys or sells for you.
+        </p>
+        {/* Bottom Actions clear of Home Indicator */}
+        <div
+          className={cn(
+            "mt-auto space-y-2 pt-6",
+            showIosChrome ? "pb-8" : "pb-6"
           )}
-        </button>
-
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isSaving}
-          className="inline-flex h-11 w-full items-center justify-center rounded-[14px] border border-[#E9ECE6] bg-white px-4 text-[13.5px] font-medium text-[#20251F] transition-all hover:bg-[#FAFBF8] active:scale-[0.98] disabled:opacity-60"
         >
-          Cancel
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (soundEnabled && !simulateFailure) {
+                playConfirmChime()
+              }
+              onSave()
+            }}
+            disabled={isSaving}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#2F5D1E] px-4 text-[14px] font-semibold text-white transition-all hover:bg-[#264C18] active:scale-[0.98] disabled:opacity-75"
+          >
+            {isSaving ? (
+              <>
+                <CircleNotch className="size-4 animate-spin" weight="bold" />
+                <span>Saving alert…</span>
+              </>
+            ) : (
+              <span>Save Alert</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSaving}
+            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#EDF0E9] px-4 text-[13.5px] font-medium text-[#141A13] transition-all hover:bg-[#F9FAF7] active:scale-[0.98] disabled:opacity-60"
+          >
+            Cancel
+          </button>
+        </div>
+      </Sheet>
     </div>
   )
 }

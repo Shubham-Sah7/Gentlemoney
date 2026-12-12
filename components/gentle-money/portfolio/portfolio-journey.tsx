@@ -11,7 +11,10 @@ import { TcsHoldingScreen } from "@/components/gentle-money/portfolio/tcs-holdin
 import {
   calculateTriggerPrice,
   STOCK_HOLDINGS,
+  type PortfolioAssetCategoryId,
+  type PortfolioHoldingId,
   type SavedPriceAlert,
+  type TcsChartRange,
 } from "@/lib/portfolio-data"
 
 export type PortfolioStep =
@@ -34,19 +37,19 @@ const STEP_ORDER: Record<PortfolioStep, number> = {
 }
 
 interface PortfolioJourneyProps {
-  onOpenMarket: () => void
   onBottomNavVisibilityChange?: (visible: boolean) => void
   showIosChrome?: boolean
   controlledStep?: PortfolioStep
   onStepChange?: (step: PortfolioStep) => void
+  revealKey?: number
 }
 
 export function PortfolioJourney({
-  onOpenMarket,
   onBottomNavVisibilityChange,
   showIosChrome = false,
   controlledStep,
   onStepChange,
+  revealKey = 0,
 }: PortfolioJourneyProps) {
   const [internalStep, setInternalStep] =
     React.useState<PortfolioStep>("overview")
@@ -58,9 +61,20 @@ export function PortfolioJourney({
   const [simulateFailure, setSimulateFailure] = React.useState<boolean>(false)
   const [isSaving, setIsSaving] = React.useState<boolean>(false)
 
+  // Screen state lives here so going back returns people to what they left
+  const [selectedCategory, setSelectedCategory] =
+    React.useState<PortfolioAssetCategoryId | null>(null)
+  const [expandedHolding, setExpandedHolding] =
+    React.useState<PortfolioHoldingId | null>(null)
+  const [tcsRange, setTcsRange] = React.useState<TcsChartRange>("3M")
+
   const step = controlledStep ?? internalStep
   const prevStepRef = React.useRef<PortfolioStep>(step)
   const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const scrollPositionsRef = React.useRef<
+    Partial<Record<PortfolioStep, number>>
+  >({})
+  const isReturningRef = React.useRef(false)
 
   const showBottomNav =
     step === "overview" || step === "stocks" || step === "tcs"
@@ -69,10 +83,15 @@ export function PortfolioJourney({
     onBottomNavVisibilityChange?.(showBottomNav)
   }, [showBottomNav, onBottomNavVisibilityChange])
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (prevStepRef.current !== step) {
       prevStepRef.current = step
-      scrollContainerRef.current?.scrollTo({ top: 0 })
+      scrollContainerRef.current?.scrollTo({
+        top: isReturningRef.current
+          ? (scrollPositionsRef.current[step] ?? 0)
+          : 0,
+      })
+      isReturningRef.current = false
     }
   }, [step])
 
@@ -82,6 +101,9 @@ export function PortfolioJourney({
         explicitDir ??
         (STEP_ORDER[nextStep] >= STEP_ORDER[step] ? "forward" : "back")
       setDirection(inferredDir)
+      isReturningRef.current = inferredDir === "back"
+      scrollPositionsRef.current[step] =
+        scrollContainerRef.current?.scrollTop ?? 0
       if (controlledStep === undefined) {
         setInternalStep(nextStep)
       }
@@ -147,14 +169,16 @@ export function PortfolioJourney({
   return (
     <div
       ref={scrollContainerRef}
-      className="no-scrollbar flex-1 overflow-y-auto bg-[#F7F8F5]"
+      className="no-scrollbar w-full flex-1 overflow-x-hidden overflow-y-auto bg-[#13261A]"
     >
       {step === "overview" && (
         <PortfolioOverviewScreen
           onSelectStocks={() => navigate("stocks", "forward")}
-          onOpenMarket={onOpenMarket}
+          selected={selectedCategory}
+          onSelect={setSelectedCategory}
           showIosChrome={showIosChrome}
           transitionClass={transitionClass}
+          revealKey={revealKey}
         />
       )}
 
@@ -162,6 +186,9 @@ export function PortfolioJourney({
         <StocksCategoryScreen
           onBack={() => navigate("overview", "back")}
           onSelectTcs={() => navigate("tcs", "forward")}
+          expandedId={expandedHolding}
+          onExpand={setExpandedHolding}
+          savedAlert={savedAlert}
           showIosChrome={showIosChrome}
           transitionClass={transitionClass}
         />
@@ -170,6 +197,8 @@ export function PortfolioJourney({
       {step === "tcs" && (
         <TcsHoldingScreen
           onBack={() => navigate("stocks", "back")}
+          range={tcsRange}
+          onRangeChange={setTcsRange}
           onSetAlert={handleOpenAlertSetup}
           onEditAlert={handleOpenAlertSetup}
           savedAlert={savedAlert}
@@ -213,6 +242,7 @@ export function PortfolioJourney({
       {step === "alert-failed" && (
         <AlertFailedScreen
           pendingDropPct={draftDropPct}
+          activeAlert={savedAlert}
           isRetrying={isSaving}
           onRetry={handleRetryFromFailure}
           onCancel={() => navigate("alert-setup", "back")}

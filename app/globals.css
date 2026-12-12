@@ -6,13 +6,13 @@
 
 @theme inline {
   --font-heading:
-    var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont,
-    "SF Pro Display", sans-serif;
+    var(--font-figtree), -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    sans-serif;
   --font-display:
-    var(--font-jakarta), var(--font-inter), -apple-system, BlinkMacSystemFont,
-    "SF Pro Display", sans-serif;
+    var(--font-figtree), -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    sans-serif;
   --font-sans:
-    var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    var(--font-figtree), -apple-system, BlinkMacSystemFont, "SF Pro Text",
     sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -37,6 +37,7 @@
 
   /* Gentle Money semantic market tokens */
   --color-gm-bg: var(--gm-bg);
+  --color-gm-forest: var(--gm-forest);
   --color-gm-surface: var(--gm-surface);
   --color-gm-surface-subtle: var(--gm-surface-subtle);
   --color-gm-green: var(--gm-green);
@@ -61,43 +62,44 @@
 
 :root {
   /* Core Palette — Gentle Money Design System */
-  --gm-bg: #f7f8f5;
+  --gm-bg: #f4f6f1;
+  --gm-forest: #13261a;
   --gm-surface: #ffffff;
-  --gm-surface-subtle: #eff2ec;
-  --gm-green: #315b37;
-  --gm-sage: #91ad83;
-  --gm-ink: #20251f;
-  --gm-muted: #777e77;
-  --gm-border: #e9ece6;
-  --gm-divider: #f0f3ed;
+  --gm-surface-subtle: #edf0e9;
+  --gm-green: #2f5d1e;
+  --gm-sage: #a9c088;
+  --gm-ink: #141a13;
+  --gm-muted: #5f675c;
+  --gm-border: #e6e9e2;
+  --gm-divider: #eef1ea;
 
   /* Muted Market Movement Tokens */
-  --gm-pos: #2e6a40;
-  --gm-pos-soft: #ebf4ed;
-  --gm-pos-stroke: #3f7d51;
-  --gm-neg: #b24644;
-  --gm-neg-soft: #fbefef;
-  --gm-neg-stroke: #c25a58;
+  --gm-pos: #198038;
+  --gm-pos-soft: #e6f4e1;
+  --gm-pos-stroke: #3e9b4f;
+  --gm-neg: #c93a32;
+  --gm-neg-soft: #fbedeb;
+  --gm-neg-stroke: #d9544c;
 
   /* Shadcn semantic mappings */
-  --background: #f7f8f5;
-  --foreground: #20251f;
+  --background: #f4f6f1;
+  --foreground: #141a13;
   --card: #ffffff;
-  --card-foreground: #20251f;
+  --card-foreground: #141a13;
   --popover: #ffffff;
-  --popover-foreground: #20251f;
-  --primary: #315b37;
+  --popover-foreground: #141a13;
+  --primary: #2f5d1e;
   --primary-foreground: #ffffff;
-  --secondary: #eff2ec;
-  --secondary-foreground: #20251f;
-  --muted: #eff2ec;
-  --muted-foreground: #777e77;
-  --accent: #eaf0e6;
-  --accent-foreground: #315b37;
-  --destructive: #b24644;
-  --border: #e9ece6;
-  --input: #e9ece6;
-  --ring: #91ad83;
+  --secondary: #edf0e9;
+  --secondary-foreground: #141a13;
+  --muted: #edf0e9;
+  --muted-foreground: #5f675c;
+  --accent: #eaf1e4;
+  --accent-foreground: #2f5d1e;
+  --destructive: #c93a32;
+  --border: #e6e9e2;
+  --input: #e6e9e2;
+  --ring: #a9c088;
   --radius: 1rem;
 }
 
@@ -118,7 +120,7 @@
   }
 
   body {
-    background-color: #f2f3ef;
+    background-color: #f4f6f1;
     color: var(--gm-ink);
   }
 
@@ -131,12 +133,6 @@
 
 .font-financial {
   font-variant-numeric: tabular-nums;
-  font-feature-settings:
-    "tnum" 1,
-    "cv02" 1,
-    "cv03" 1,
-    "cv04" 1,
-    "cv11" 1;
 }
 
 .no-scrollbar {
@@ -151,18 +147,18 @@
 @keyframes gm-panel-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes gm-push-in {
   from {
-    opacity: 0.4;
-    transform: translate3d(24px, 0, 0);
+    opacity: 0.25;
+    transform: translate3d(28px, 0, 0);
   }
   to {
     opacity: 1;
@@ -172,8 +168,8 @@
 
 @keyframes gm-pop-in {
   from {
-    opacity: 0.45;
-    transform: translate3d(-20px, 0, 0);
+    opacity: 0.25;
+    transform: translate3d(-24px, 0, 0);
   }
   to {
     opacity: 1;
@@ -184,11 +180,61 @@
 @keyframes gm-rise-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gm-bar-rise {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.18);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleY(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes gm-capsule-pop {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.45) scaleY(0.75);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleX(1.03) scaleY(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes gm-sheet-up {
+  from {
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes gm-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -268,21 +314,6 @@
   }
 }
 
-@keyframes gm-intro-halo {
-  0% {
-    opacity: 0;
-    transform: scale(0.62);
-  }
-  60% {
-    opacity: 0.95;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.78;
-    transform: scale(1);
-  }
-}
-
 @keyframes gm-intro-bar {
   0% {
     opacity: 0.35;
@@ -295,35 +326,54 @@
 }
 
 .animate-gm-panel-in {
-  animation: gm-panel-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gm-panel-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-gm-push {
-  animation: gm-push-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gm-push-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-gm-pop {
-  animation: gm-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gm-pop-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-gm-rise {
-  animation: gm-rise-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gm-rise-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gm-bar-rise {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: gm-bar-rise 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gm-capsule-pop {
+  transform-origin: center;
+  animation: gm-capsule-pop 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gm-sheet-up {
+  animation: gm-sheet-up 290ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-gm-backdrop-in {
+  animation: gm-backdrop-in 200ms ease-out both;
 }
 
 .animate-gm-line-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: gm-line-draw 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: gm-line-draw 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-gm-area-in {
-  animation: gm-area-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+  animation: gm-area-in 380ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
 
 .animate-gm-dot-in {
   transform-box: fill-box;
   transform-origin: center;
-  animation: gm-dot-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both;
+  animation: gm-dot-in 260ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
 }
 
 .animate-gm-value-pop {
@@ -344,10 +394,6 @@
   animation: gm-intro-rosette 580ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-gm-intro-halo {
-  animation: gm-intro-halo 820ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
 .animate-gm-intro-bar {
   transform-origin: left center;
   animation: gm-intro-bar 820ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
@@ -365,8 +411,11 @@
   .animate-gm-check-draw,
   .animate-gm-ring-pop,
   .animate-gm-intro-rosette,
-  .animate-gm-intro-halo,
-  .animate-gm-intro-bar {
+  .animate-gm-intro-bar,
+  .animate-gm-bar-rise,
+  .animate-gm-capsule-pop,
+  .animate-gm-sheet-up,
+  .animate-gm-backdrop-in {
     animation: none !important;
     stroke-dashoffset: 0 !important;
     opacity: 1 !important;

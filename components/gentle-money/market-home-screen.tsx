@@ -13,6 +13,7 @@ import {
   type DetailSelection,
 } from "@/components/gentle-money/detail-drawer"
 import { LogoIntroOverlay } from "@/components/gentle-money/logo-intro-overlay"
+import { MarketBreadthBand } from "@/components/gentle-money/market-breadth-band"
 import { MarketHeader } from "@/components/gentle-money/market-header"
 import { MarketIntelligenceSection } from "@/components/gentle-money/market-intelligence-section"
 import { MarketOverviewSection } from "@/components/gentle-money/market-overview-section"
@@ -55,6 +56,7 @@ export function MarketHomeScreen({
   const [focusTab, setFocusTab] = React.useState<StockFocusTab>("gainers")
   const [marketCap, setMarketCap] = React.useState<MarketCapFilter>("large")
   const [internalNav, setInternalNav] = React.useState<BottomNavTab>(initialNav)
+  const [portfolioRevealKey, setPortfolioRevealKey] = React.useState(0)
   const [portfolioBottomNavVisible, setPortfolioBottomNavVisible] =
     React.useState(true)
   const [drawerSelection, setDrawerSelection] =
@@ -65,6 +67,9 @@ export function MarketHomeScreen({
     (nextNav: BottomNavTab) => {
       if (nextNav !== "market" && nextNav !== "portfolio") {
         return
+      }
+      if (nextNav === "portfolio") {
+        setPortfolioRevealKey((k) => k + 1)
       }
       if (controlledNav === undefined) {
         setInternalNav(nextNav)
@@ -84,7 +89,7 @@ export function MarketHomeScreen({
   const showBottomNav = activeNav !== "portfolio" || portfolioBottomNavVisible
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#F7F8F5] text-[#20251F]">
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#F4F6F1] text-[#141A13]">
       {/* Market Top Chrome */}
       {activeNav === "market" && (
         <div className="shrink-0 bg-white">
@@ -107,18 +112,18 @@ export function MarketHomeScreen({
         }
       >
         <PortfolioJourney
-          onOpenMarket={() => setActiveNav("market")}
           onBottomNavVisibilityChange={setPortfolioBottomNavVisible}
           showIosChrome={showIosChrome}
           controlledStep={controlledPortfolioStep}
           onStepChange={onPortfolioStepChange}
+          revealKey={portfolioRevealKey}
         />
       </div>
 
       {/* Market Home Scrollable Canvas */}
       {activeNav === "market" && (
-        <main className="animate-gm-panel-in no-scrollbar flex-1 overflow-y-auto pt-5 pb-32">
-          <div className="space-y-6">
+        <main className="animate-gm-panel-in no-scrollbar flex-1 overflow-y-auto bg-[#13261A]">
+          <div className="rounded-b-[32px] bg-white pb-5">
             <MarketOverviewSection
               indices={activeSession.indices}
               timeframe={timeframe}
@@ -128,7 +133,11 @@ export function MarketHomeScreen({
                 setDrawerSelection({ type: "index", item, timeframe })
               }
             />
+          </div>
 
+          <MarketBreadthBand sectors={activeSession.sectors} />
+
+          <div className="space-y-9 rounded-t-[32px] bg-white pt-6 pb-32">
             <StocksInFocusSection
               stocks={activeSession.stocks}
               activeTab={focusTab}
@@ -149,7 +158,7 @@ export function MarketHomeScreen({
             <CrossAssetPulseSection items={activeSession.crossAssets} />
 
             <footer className="px-4 pt-1 pb-2 text-center">
-              <p className="text-[11px] leading-relaxed text-[#777E77]">
+              <p className="text-[11px] leading-relaxed text-[#5F675C]">
                 {activeSession.fullDate} · {activeSession.sessionStatus}.
                 Illustrative financial data for design preview — not live market
                 quotes.
@@ -175,7 +184,10 @@ export function MarketHomeScreen({
       />
 
       {/* Animated Botanical Rosette Brand Intro */}
-      <LogoIntroOverlay key={introPlaybackKey} />
+      <LogoIntroOverlay
+        key={introPlaybackKey}
+        tone={activeNav === "portfolio" ? "dark" : "light"}
+      />
     </div>
   )
 }

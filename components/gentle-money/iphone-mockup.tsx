@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils"
 interface IPhoneMockupProps {
   children: React.ReactNode
   scale?: number
+  /** Colour of the status bar glyphs, opposite to the screen top. */
+  statusTone?: "dark" | "light"
   className?: string
 }
 
@@ -18,6 +20,7 @@ interface IPhoneMockupProps {
 export function IPhoneMockup({
   children,
   scale = 1,
+  statusTone = "dark",
   className,
 }: IPhoneMockupProps) {
   const outerWidth = 416
@@ -70,13 +73,16 @@ export function IPhoneMockup({
             />
 
             {/* Exact 390 x 844 Viewport */}
-            <div className="relative h-[844px] w-[390px] overflow-hidden rounded-[34px] bg-[#F7F8F5] ring-1 ring-black/20">
+            <div className="relative h-[844px] w-[390px] overflow-hidden rounded-[34px] bg-[#13261A] ring-1 ring-black/20">
               {/* Transparent iOS Status Bar & Dynamic Island over app canvas */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 z-40 flex h-[48px] items-center justify-between px-7 pt-1"
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 top-0 z-40 flex h-[48px] items-center justify-between px-7 pt-1 transition-colors duration-300",
+                  statusTone === "light" ? "text-white" : "text-[#141A13]"
+                )}
               >
-                <span className="text-[14px] font-semibold tracking-[-0.02em] text-[#1D211C]">
+                <span className="text-[14px] font-semibold tracking-[-0.02em]">
                   9:41
                 </span>
 
@@ -88,7 +94,7 @@ export function IPhoneMockup({
                 </div>
 
                 {/* Cellular · Wi-Fi · Battery */}
-                <div className="flex items-center gap-1.5 text-[#1D211C]">
+                <div className="flex items-center gap-1.5">
                   <svg
                     viewBox="0 0 16 11"
                     className="h-[10px] w-[15px]"

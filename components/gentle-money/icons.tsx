@@ -2,6 +2,30 @@
 
 import * as React from "react"
 import Image from "next/image"
+import {
+  ArrowsLeftRight,
+  Bank,
+  Bell,
+  BellRinging,
+  Briefcase,
+  Car,
+  CaretDown,
+  CaretUp,
+  ChartLineUp,
+  ChartPieSlice,
+  Coins,
+  Cpu,
+  CurrencyDollar,
+  Factory,
+  Lightning,
+  MagnifyingGlass,
+  Newspaper,
+  Pill,
+  TrendUp,
+  TShirt,
+  Vault,
+  type Icon,
+} from "@phosphor-icons/react"
 
 import type { BottomNavTab } from "@/components/gentle-money/bottom-navigation"
 import type { MarketIndexItem, SectorIconKey } from "@/lib/market-data"
@@ -51,10 +75,12 @@ const STOCK_LOGO_MAP: Record<string, BrandLogoConfig> = {
 export function GentleMoneyLogo({
   size = 28,
   variant = "mark",
+  rotationDeg = 0,
   className,
 }: {
   size?: number
   variant?: "mark" | "badge"
+  rotationDeg?: number
   className?: string
 }) {
   const rosette = (
@@ -72,14 +98,19 @@ export function GentleMoneyLogo({
     </svg>
   )
 
+  const rotationStyle: React.CSSProperties | undefined =
+    rotationDeg !== 0
+      ? { transform: `rotate(${rotationDeg}deg)` }
+      : { transform: "rotate(0deg)" }
+
   if (variant === "badge") {
     return (
       <span
         className={cn(
-          "relative inline-flex shrink-0 items-center justify-center rounded-[11px] border border-[#DCE5D9] bg-[#F2F6EE] text-[#2F4A1E] shadow-[0_1px_2px_rgba(32,37,31,0.04)]",
+          "relative inline-flex shrink-0 items-center justify-center rounded-[9px] border border-[#E6E9E2] bg-white text-[#2F5D1E] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
           className
         )}
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, ...rotationStyle }}
         aria-hidden="true"
       >
         {rosette}
@@ -90,10 +121,10 @@ export function GentleMoneyLogo({
   return (
     <span
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center text-[#2F4A1E]",
+        "relative inline-flex shrink-0 items-center justify-center text-[#2F5D1E] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
         className
       )}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, ...rotationStyle }}
       aria-hidden="true"
     >
       {rosette}
@@ -118,7 +149,7 @@ export function StockBrandIcon({
     return (
       <span
         className={cn(
-          "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#E9ECE6] bg-white shadow-[0_1px_2px_rgba(32,37,31,0.04)]",
+          "relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[12px] border border-[#E6E9E2] bg-white",
           className
         )}
       >
@@ -155,7 +186,7 @@ export function StockBrandIcon({
   return (
     <span
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#DCE5D9] bg-[#EDF3EB] text-[11.5px] font-semibold tracking-wide text-[#315B37]",
+        "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#E6E9E2] bg-white text-[11.5px] font-medium tracking-wide text-[#2F5D1E]",
         className
       )}
     >
@@ -196,11 +227,12 @@ export function ExchangeMark({
 }) {
   const [imgError, setImgError] = React.useState(false)
 
+  const isFullBleed = indexId === "nifty-bank"
   const src =
     indexId === "sensex" || exchange === "BSE"
       ? "/logos/GIDXBSESN.png"
       : indexId === "nifty-bank"
-        ? "/logos/GIDXNIFTYBANK.png"
+        ? "/logos/NIFTYBANK.png"
         : indexId === "nifty-500"
           ? "/logos/NSE.png"
           : "/logos/GIDXNIFTY.png"
@@ -208,7 +240,7 @@ export function ExchangeMark({
   if (!imgError) {
     return (
       <span
-        className="relative inline-flex size-7.5 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-[#E9ECE6] bg-white shadow-[0_1px_2px_rgba(32,37,31,0.03)]"
+        className="relative inline-flex size-7.5 shrink-0 items-center justify-center overflow-hidden rounded-[9px] border border-[#E6E9E2] bg-white"
         aria-hidden="true"
       >
         <Image
@@ -218,7 +250,10 @@ export function ExchangeMark({
           height={30}
           unoptimized
           onError={() => setImgError(true)}
-          className="size-full object-contain p-1"
+          className={cn(
+            "size-full",
+            isFullBleed ? "object-cover" : "object-contain p-1"
+          )}
         />
       </span>
     )
@@ -227,7 +262,7 @@ export function ExchangeMark({
   if (indexId === "sensex" || exchange === "BSE") {
     return (
       <span
-        className="inline-flex size-7.5 shrink-0 items-center justify-center rounded-[9px] border border-[#E9ECE6] bg-white shadow-[0_1px_2px_rgba(32,37,31,0.03)]"
+        className="inline-flex size-7.5 shrink-0 items-center justify-center rounded-[9px] border border-[#E6E9E2] bg-white"
         aria-hidden="true"
       >
         <svg viewBox="0 0 28 28" className="size-5" fill="none">
@@ -258,12 +293,29 @@ export function ExchangeMark({
 
   return (
     <span
-      className="relative inline-flex size-7.5 shrink-0 items-center justify-center rounded-[9px] border border-[#E9ECE6] bg-white shadow-[0_1px_2px_rgba(32,37,31,0.03)]"
+      className="relative inline-flex size-7.5 shrink-0 items-center justify-center rounded-[9px] border border-[#E6E9E2] bg-white"
       aria-hidden="true"
     >
       <NsePrismCrest />
     </span>
   )
+}
+
+/**
+ * Tile colors mirror each category's allocation-bar color, so the icon doubles
+ * as the chart legend.
+ */
+const CATEGORY_ICONS: Record<
+  PortfolioAssetCategoryId,
+  { Glyph: Icon; tile: string }
+> = {
+  stocks: { Glyph: ChartLineUp, tile: "bg-[#5FB56A] text-[#13261A]" },
+  "mutual-funds": {
+    Glyph: ChartPieSlice,
+    tile: "bg-[#C7DE8F] text-[#13261A]",
+  },
+  "fixed-deposits": { Glyph: Vault, tile: "bg-[#8DB4F7] text-[#13261A]" },
+  gold: { Glyph: Coins, tile: "bg-[#F2C14E] text-[#13261A]" },
 }
 
 export function CategoryIcon({
@@ -273,265 +325,68 @@ export function CategoryIcon({
   category: PortfolioAssetCategoryId
   className?: string
 }) {
-  if (category === "stocks") {
-    return (
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#DCE7D7] bg-[#F2F7F0] shadow-[0_1px_2px_rgba(32,37,31,0.03)]",
-          className
-        )}
-      >
-        <svg
-          viewBox="0 0 32 32"
-          className="size-[23px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Solid multi-tone ascending bars + upward trajectory */}
-          <rect
-            x="6"
-            y="17.5"
-            width="4.5"
-            height="8.5"
-            rx="1.4"
-            fill="#9CC08E"
-          />
-          <rect
-            x="13.75"
-            y="13.5"
-            width="4.5"
-            height="12.5"
-            rx="1.4"
-            fill="#699B62"
-          />
-          <rect
-            x="21.5"
-            y="9.5"
-            width="4.5"
-            height="16.5"
-            rx="1.4"
-            fill="#315B37"
-          />
-          <path
-            d="M6.5 13.5L13 8.5L17.3 10.7L25 5.2"
-            stroke="#224427"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M21.2 5.2H25V9"
-            stroke="#224427"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </span>
-    )
-  }
+  const { Glyph, tile } = CATEGORY_ICONS[category]
 
-  if (category === "mutual-funds") {
-    return (
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#DCE6DA] bg-[#F1F6F2] shadow-[0_1px_2px_rgba(32,37,31,0.03)]",
-          className
-        )}
-      >
-        <svg
-          viewBox="0 0 32 32"
-          className="size-[23px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Main three-quarter pie fund core */}
-          <path d="M14.5 17.5V8A9.5 9.5 0 1 0 24 17.5H14.5Z" fill="#3B6B56" />
-          {/* Subtle inner sector depth */}
-          <path
-            d="M14.5 17.5L7.8 24.2A9.5 9.5 0 0 0 24 17.5H14.5Z"
-            fill="#2E5443"
-          />
-          {/* Popped-out growth allocation wedge */}
-          <path d="M17 15V6.5A8.5 8.5 0 0 1 25.5 15H17Z" fill="#7FB378" />
-        </svg>
-      </span>
-    )
-  }
-
-  if (category === "fixed-deposits") {
-    return (
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#E1E5DF] bg-[#F3F5F3] shadow-[0_1px_2px_rgba(32,37,31,0.03)]",
-          className
-        )}
-      >
-        <svg
-          viewBox="0 0 32 32"
-          className="size-[23px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Solid matte vault housing */}
-          <rect x="6" y="6.5" width="20" height="19" rx="4.2" fill="#465650" />
-          {/* Left hinge accents */}
-          <rect x="4.8" y="10" width="2.2" height="3.5" rx="1" fill="#313E39" />
-          <rect
-            x="4.8"
-            y="18.5"
-            width="2.2"
-            height="3.5"
-            rx="1"
-            fill="#313E39"
-          />
-          {/* Inner recessed door plane */}
-          <rect
-            x="8.8"
-            y="9.2"
-            width="14.4"
-            height="13.6"
-            rx="2.3"
-            fill="#63766F"
-          />
-          {/* Vault dial wheel & locking core */}
-          <circle cx="16" cy="16" r="4.3" fill="#F4F6F3" />
-          <circle cx="16" cy="16" r="1.9" fill="#315B37" />
-          <path
-            d="M16 11.7V13.2M16 18.8V20.3M11.7 16H13.2M18.8 16H20.3"
-            stroke="#465650"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
-    )
-  }
-
-  // Gold — beveled stacked bullion bars + 4-point gleam
   return (
     <span
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-[12px] border border-[#EFE3C4] bg-[#FCF7EA] shadow-[0_1px_2px_rgba(32,37,31,0.03)]",
+        "flex size-10 shrink-0 items-center justify-center rounded-[12px]",
+        tile,
         className
       )}
     >
-      <svg
-        viewBox="0 0 32 32"
-        className="size-[23px]"
-        fill="none"
-        aria-hidden="true"
-      >
-        {/* Bottom bullion bar */}
-        <path d="M6 23.5L8 17.5H24L26 23.5H6Z" fill="#C68E1E" />
-        <path d="M8 17.5H24L22.5 19.6H9.5L8 17.5Z" fill="#EFC558" />
-        {/* Top stacked bullion bar */}
-        <path d="M10.2 15.8L11.8 10.6H20.2L21.8 15.8H10.2Z" fill="#DFAA32" />
-        <path d="M11.8 10.6H20.2L19.1 12.4H12.9L11.8 10.6Z" fill="#F8DE88" />
-        {/* Crisp 4-point metallic glint */}
-        <path
-          d="M25.2 5.2C25.4 7.3 25.9 7.8 28 8C25.9 8.2 25.4 8.7 25.2 10.8C25 8.7 24.5 8.2 22.4 8C24.5 7.8 25 7.3 25.2 5.2Z"
-          fill="#D4951A"
-        />
-      </svg>
+      <Glyph className="size-5" aria-hidden="true" />
     </span>
   )
 }
 
 export function CrossAssetIcon({ id }: { id: string }) {
   const [mfError, setMfError] = React.useState(false)
+  const tile =
+    "inline-flex size-9 shrink-0 items-center justify-center rounded-[11px]"
 
   if (id.includes("gold")) {
     return (
-      <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-[#EFE3C4] bg-[#FCF7EA]">
-        <svg
-          viewBox="0 0 28 28"
-          className="size-5"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M5 21L6.8 15.5H21.2L23 21H5Z" fill="#C68E1E" />
-          <path d="M6.8 15.5H21.2L19.8 17.5H8.2L6.8 15.5Z" fill="#EFC558" />
-          <path d="M8.8 14L10.3 9.2H17.7L19.2 14H8.8Z" fill="#DFAA32" />
-          <path d="M10.3 9.2H17.7L16.7 10.9H11.3L10.3 9.2Z" fill="#F8DE88" />
-          <path
-            d="M22.2 4.5C22.4 6.3 22.8 6.7 24.6 6.9C22.8 7.1 22.4 7.5 22.2 9.3C22 7.5 21.6 7.1 19.8 6.9C21.6 6.7 22 6.3 22.2 4.5Z"
-            fill="#D4951A"
-          />
-        </svg>
+      <span className={cn(tile, "bg-[#F7EED8] text-[#8A6516]")}>
+        <Coins className="size-[18px]" weight="bold" aria-hidden="true" />
       </span>
     )
   }
 
   if (id.includes("silver")) {
     return (
-      <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-[#DFE4EA] bg-[#F3F6F9]">
-        <svg
-          viewBox="0 0 28 28"
-          className="size-5"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path d="M5 20.5L7 15H21L23 20.5H5Z" fill="#64748B" />
-          <path d="M7 15H21L19.6 17H8.4L7 15Z" fill="#CBD5E1" />
-          <path d="M8.8 13.6L10.4 9H17.6L19.2 13.6H8.8Z" fill="#94A3B8" />
-          <path d="M10.4 9H17.6L16.6 10.7H11.4L10.4 9Z" fill="#E2E8F0" />
-          <path
-            d="M22.2 5C22.4 6.5 22.7 6.8 24.2 7C22.7 7.2 22.4 7.5 22.2 9C22 7.5 21.7 7.2 20.2 7C21.7 6.8 22 6.5 22.2 5Z"
-            fill="#64748B"
-          />
-        </svg>
+      <span className={cn(tile, "bg-[#EBEEF0] text-[#52606B]")}>
+        <Coins className="size-[18px]" weight="bold" aria-hidden="true" />
       </span>
     )
   }
 
   if (id.includes("usd")) {
     return (
-      <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-[#DCE4EE] bg-[#F1F5FB]">
-        <svg
-          viewBox="0 0 28 28"
-          className="size-5"
-          fill="none"
+      <span className={cn(tile, "bg-[#EAF1E4] text-[#2F5D1E]")}>
+        <CurrencyDollar
+          className="size-[18px]"
+          weight="bold"
           aria-hidden="true"
-        >
-          {/* Back USD slate-blue coin */}
-          <circle cx="10.2" cy="11.2" r="6.4" fill="#2A588A" />
-          <path
-            d="M10.2 7.5V14.9M11.8 9.2C11.8 8.5 11.1 8.1 10.2 8.1C9.2 8.1 8.6 8.6 8.6 9.3C8.6 10.1 9.4 10.4 10.3 10.7C11.2 11 11.9 11.3 11.9 12.1C11.9 12.9 11.2 13.4 10.2 13.4C9.2 13.4 8.5 12.9 8.4 12.2"
-            stroke="#FFFFFF"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-          />
-          {/* Front INR forest-green coin */}
-          <circle
-            cx="17.2"
-            cy="16.4"
-            r="6.8"
-            fill="#315B37"
-            stroke="#F1F5FB"
-            strokeWidth="1.5"
-          />
-          <path
-            d="M14.7 13.6H19.6M14.7 15.6H19.6M15.4 13.6C16.9 13.6 18 14.3 18 15.5C18 16.8 16.9 17.5 15.1 17.5L18.4 20.1"
-            stroke="#FFFFFF"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       </span>
     )
   }
 
-  // Parag Parikh official mutual fund turtle logo with vector fallback
+  // Parag Parikh official mutual fund logo with glyph fallback
   if (!mfError) {
     return (
-      <span className="relative inline-flex size-8 items-center justify-center overflow-hidden rounded-[10px] border border-[#E9ECE6] bg-white">
+      <span
+        className={cn(
+          tile,
+          "relative overflow-hidden border border-[#E6E9E2] bg-white"
+        )}
+      >
         <Image
           src="/logos/PPFAS.png"
           alt="Parag Parikh Flexi Cap Fund"
-          width={32}
-          height={32}
+          width={36}
+          height={36}
           unoptimized
           onError={() => setMfError(true)}
           className="size-full object-contain p-1"
@@ -541,447 +396,92 @@ export function CrossAssetIcon({ id }: { id: string }) {
   }
 
   return (
-    <span className="inline-flex size-8 items-center justify-center rounded-[10px] border border-[#DCE7D7] bg-[#EDF3EB]">
-      <svg
-        viewBox="0 0 28 28"
-        className="size-5"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d="M14 21V11A7 7 0 1 0 21 18H14Z" fill="#315B37" />
-        <path d="M15.8 16.2V9.8A6.4 6.4 0 0 1 22.2 16.2H15.8Z" fill="#7FB378" />
-      </svg>
+    <span className={cn(tile, "bg-[#EAF1E4] text-[#2F5D1E]")}>
+      <ChartPieSlice className="size-[18px]" weight="bold" aria-hidden="true" />
     </span>
   )
 }
 
 export function PriceAlertIcon({ active }: { active: boolean }) {
+  const Glyph = active ? BellRinging : Bell
+
   return (
     <span
       className={cn(
         "flex size-10 shrink-0 items-center justify-center rounded-[12px]",
-        active ? "bg-[#EBF4ED] text-[#2E6A40]" : "bg-[#EDF3EB] text-[#315B37]"
+        active ? "bg-[#2F5D1E] text-white" : "bg-[#EAF1E4] text-[#2F5D1E]"
       )}
     >
-      <svg
-        viewBox="0 0 24 24"
-        className="size-[19px]"
-        fill="none"
+      <Glyph
+        className="size-5"
+        weight={active ? "fill" : "bold"}
         aria-hidden="true"
-      >
-        <path
-          d="M6.8 10.5C6.8 7.6 9.1 5.3 12 5.3C14.9 5.3 17.2 7.6 17.2 10.5V14.2L18.8 16.4H5.2L6.8 14.2V10.5Z"
-          fill={active ? "#315B37" : "#91AD83"}
-          fillOpacity={active ? 0.16 : 0.22}
-          stroke="currentColor"
-          strokeWidth="1.65"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M10.2 18.2C10.5 19.1 11.2 19.6 12 19.6C12.8 19.6 13.5 19.1 13.8 18.2"
-          stroke="currentColor"
-          strokeWidth="1.65"
-          strokeLinecap="round"
-        />
-        {active && (
-          <circle
-            cx="17.5"
-            cy="6.5"
-            r="2.5"
-            fill="#2E6A40"
-            stroke="#FFFFFF"
-            strokeWidth="1.2"
-          />
-        )}
-      </svg>
+      />
     </span>
   )
+}
+
+const NAV_ICONS: Record<BottomNavTab, Icon> = {
+  market: TrendUp,
+  news: Newspaper,
+  portfolio: Briefcase,
+  search: MagnifyingGlass,
 }
 
 export function NavIcon({
   tab,
-  active,
+  className,
 }: {
   tab: BottomNavTab
-  active: boolean
+  active?: boolean
+  className?: string
 }) {
-  if (tab === "market") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="size-[18px]"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M4.2 17.5L9.4 11.8L13.3 14.8L19.8 7.5V18.5C19.8 19.3 19.1 20 18.3 20H5.7C4.8 20 4.2 19.3 4.2 18.5V17.5Z"
-          fill="currentColor"
-          fillOpacity={active ? 0.24 : 0.08}
-        />
-        <path
-          d="M4.2 15.8L9.4 10.6L13.3 13.7L19.8 6.8"
-          stroke="currentColor"
-          strokeWidth={active ? 2 : 1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M15.6 6.8H19.8V11"
-          stroke="currentColor"
-          strokeWidth={active ? 2 : 1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle
-          cx="19.8"
-          cy="6.8"
-          r={active ? 1.5 : 0}
-          fill={active ? "#91AD83" : "none"}
-        />
-      </svg>
-    )
-  }
-
-  if (tab === "news") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="size-[18px]"
-        fill="none"
-        aria-hidden="true"
-      >
-        <rect
-          x="4.5"
-          y="5.2"
-          width="15"
-          height="13.6"
-          rx="3"
-          stroke="currentColor"
-          strokeWidth="1.65"
-        />
-        <path
-          d="M8.2 9.4H15.8M8.2 12.6H15.8M8.2 15.6H12.4"
-          stroke="currentColor"
-          strokeWidth="1.65"
-          strokeLinecap="round"
-        />
-      </svg>
-    )
-  }
-
-  if (tab === "portfolio") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        className="size-[18px]"
-        fill="none"
-        aria-hidden="true"
-      >
-        <rect
-          x="3.8"
-          y="7.8"
-          width="16.4"
-          height="11.6"
-          rx="3"
-          fill="currentColor"
-          fillOpacity={active ? 0.24 : 0.08}
-          stroke="currentColor"
-          strokeWidth={active ? 1.9 : 1.7}
-        />
-        <path
-          d="M8.8 7.8V6.2C8.8 5.1 9.7 4.2 10.8 4.2H13.2C14.3 4.2 15.2 5.1 15.2 6.2V7.8"
-          stroke="currentColor"
-          strokeWidth={active ? 1.9 : 1.7}
-          strokeLinecap="round"
-        />
-        <path
-          d="M4.2 12.6C7.6 13.8 16.4 13.8 19.8 12.6"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeOpacity={active ? 0.65 : 0.45}
-          strokeLinecap="round"
-        />
-        <rect
-          x="10.8"
-          y="11.8"
-          width="2.4"
-          height="2.2"
-          rx="0.8"
-          fill={active ? "#91AD83" : "currentColor"}
-          fillOpacity={active ? 1 : 0.5}
-        />
-      </svg>
-    )
-  }
+  const Glyph = NAV_ICONS[tab]
 
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-[18px]"
-      fill="none"
+    <Glyph
+      className={cn("size-5", className)}
+      weight="regular"
       aria-hidden="true"
-    >
-      <circle
-        cx="10.8"
-        cy="10.8"
-        r="6"
-        stroke="currentColor"
-        strokeWidth="1.75"
-      />
-      <path
-        d="M15.4 15.4L19.4 19.4"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
+    />
   )
 }
 
+const SECTOR_ICONS: Record<SectorIconKey, Icon> = {
+  finance: Bank,
+  trading: ArrowsLeftRight,
+  textile: TShirt,
+  "capital-goods": Factory,
+  it: Cpu,
+  pharma: Pill,
+  auto: Car,
+  energy: Lightning,
+}
+
 export function SectorIcon({ sector }: { sector: SectorIconKey }) {
-  const frameClass =
-    sector === "energy"
-      ? "border-[#EFE3C4] bg-[#FCF7EA]"
-      : sector === "finance"
-        ? "border-[#DCE7D7] bg-[#F2F7F0]"
-        : sector === "pharma"
-          ? "border-[#DCE8DF] bg-[#F1F7F3]"
-          : sector === "textile"
-            ? "border-[#E3E5DF] bg-[#F4F5F2]"
-            : "border-[#E1E6DF] bg-[#F3F6F2]"
+  const Glyph = SECTOR_ICONS[sector]
 
   return (
-    <span
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-[12px] border shadow-[0_1px_2px_rgba(32,37,31,0.03)]",
-        frameClass
-      )}
-    >
-      {sector === "finance" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Sculpted classical institution pediment & fluted columns */}
-          <path d="M4.5 11.5L14 5.5L23.5 11.5H4.5Z" fill="#315B37" />
-          <rect
-            x="6"
-            y="11.8"
-            width="16"
-            height="1.8"
-            rx="0.6"
-            fill="#234328"
-          />
-          <rect
-            x="7"
-            y="14.2"
-            width="2.8"
-            height="6.2"
-            rx="0.8"
-            fill="#6F9D67"
-          />
-          <rect
-            x="12.6"
-            y="14.2"
-            width="2.8"
-            height="6.2"
-            rx="0.8"
-            fill="#93B78B"
-          />
-          <rect
-            x="18.2"
-            y="14.2"
-            width="2.8"
-            height="6.2"
-            rx="0.8"
-            fill="#6F9D67"
-          />
-          <rect x="4.5" y="21" width="19" height="2.4" rx="1" fill="#315B37" />
-        </svg>
-      )}
-
-      {sector === "trading" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Solid bidirectional trade execution bars */}
-          <path
-            d="M5 9.2H18.5V6.5L23.5 10.6L18.5 14.7V12H5V9.2Z"
-            fill="#315B37"
-          />
-          <path
-            d="M23 16.5H9.5V13.8L4.5 17.9L9.5 22V19.3H23V16.5Z"
-            fill="#7FB078"
-          />
-        </svg>
-      )}
-
-      {sector === "textile" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Layered woven fabric swatches */}
-          <rect
-            x="5.5"
-            y="9.5"
-            width="12.5"
-            height="12.5"
-            rx="3"
-            fill="#88A58C"
-          />
-          <rect
-            x="10"
-            y="6"
-            width="12.5"
-            height="12.5"
-            rx="3"
-            fill="#3E5C50"
-            stroke="#F4F5F2"
-            strokeWidth="1.2"
-          />
-          <path
-            d="M13 9.8H19.5M13 12.6H19.5M13 15.4H16.8"
-            stroke="#DDE7DF"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-
-      {sector === "capital-goods" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Solid multi-tone industrial plant & sawtooth roofline */}
-          <rect x="19" y="5.5" width="3.8" height="8" rx="1" fill="#7EA279" />
-          <path
-            d="M4.8 22V11.8L11 14.8V11.8L17.2 14.8V10.5H23.2V22H4.8Z"
-            fill="#3C5447"
-          />
-          <rect
-            x="7.5"
-            y="16.5"
-            width="3.2"
-            height="3"
-            rx="0.7"
-            fill="#A6C49D"
-          />
-          <rect
-            x="13"
-            y="16.5"
-            width="3.2"
-            height="3"
-            rx="0.7"
-            fill="#A6C49D"
-          />
-          <rect
-            x="18.5"
-            y="16.5"
-            width="2.4"
-            height="5.5"
-            rx="0.6"
-            fill="#6F946C"
-          />
-        </svg>
-      )}
-
-      {sector === "it" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          {/* Solid silicon processor die with pins */}
-          <path
-            d="M11 4.2V6.8M17 4.2V6.8M11 21.2V23.8M17 21.2V23.8M4.2 11H6.8M4.2 17H6.8M21.2 11H23.8M21.2 17H23.8"
-            stroke="#739075"
-            strokeWidth="2.1"
-            strokeLinecap="round"
-          />
-          <rect
-            x="7.2"
-            y="7.2"
-            width="13.6"
-            height="13.6"
-            rx="3"
-            fill="#315B37"
-          />
-          <rect
-            x="10.4"
-            y="10.4"
-            width="7.2"
-            height="7.2"
-            rx="1.6"
-            fill="#89B482"
-          />
-        </svg>
-      )}
-
-      {sector === "pharma" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          <rect x="6" y="6" width="16" height="16" rx="4.5" fill="#3B6E52" />
-          <path
-            d="M14 9.5V18.5M9.5 14H18.5"
-            stroke="#F4F8F5"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-
-      {sector === "auto" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="14" cy="14" r="9.2" fill="#3E4C46" />
-          <circle cx="14" cy="14" r="5.8" fill="#DCE4DB" />
-          <path
-            d="M14 8.2V14M9 17.2L14 14M19 17.2L14 14"
-            stroke="#3E4C46"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-          />
-          <circle cx="14" cy="14" r="2.1" fill="#315B37" />
-        </svg>
-      )}
-
-      {sector === "energy" && (
-        <svg
-          viewBox="0 0 28 28"
-          className="size-[22px]"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M15.4 4.5L7.5 15.2H13.4L12.6 23.5L20.5 12.8H14.6L15.4 4.5Z"
-            fill="#D4951A"
-          />
-          <path
-            d="M13.4 15.2L12.6 23.5L20.5 12.8H14.6L13.4 15.2Z"
-            fill="#315B37"
-          />
-        </svg>
-      )}
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white text-[#2F5D1E]">
+      <Glyph className="size-5" aria-hidden="true" />
     </span>
+  )
+}
+
+/** Small up/down marker used beside gains, losses and breadth counts. */
+export function MoveCaret({
+  direction,
+  className,
+}: {
+  direction: "up" | "down"
+  className?: string
+}) {
+  const Glyph = direction === "up" ? CaretUp : CaretDown
+  return (
+    <Glyph
+      className={cn("size-2.5 shrink-0", className)}
+      weight="fill"
+      aria-hidden="true"
+    />
   )
 }

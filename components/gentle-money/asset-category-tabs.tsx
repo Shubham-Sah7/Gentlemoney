@@ -12,10 +12,10 @@ interface AssetCategoryTabsProps {
 
 export function AssetCategoryTabs({ activeCategory }: AssetCategoryTabsProps) {
   return (
-    <div className="relative border-b border-[#E9ECE6] bg-white">
+    <div className="relative bg-white">
       <div
         aria-label="Market asset categories"
-        className="no-scrollbar flex items-center gap-6 overflow-x-auto px-4 pr-10"
+        className="no-scrollbar flex items-center gap-5 overflow-x-auto px-4 pr-10"
       >
         {MARKET_CATEGORIES.map((category) => {
           const isActive = category.id === activeCategory
@@ -26,7 +26,7 @@ export function AssetCategoryTabs({ activeCategory }: AssetCategoryTabsProps) {
               <span
                 key={category.id}
                 aria-disabled="true"
-                className="relative shrink-0 cursor-default py-3 text-[13.5px] font-medium whitespace-nowrap text-[#777E77]/75 select-none"
+                className="relative shrink-0 cursor-default py-2 text-[14.5px] font-medium whitespace-nowrap text-[#5F675C]/75 select-none"
               >
                 {category.label}
               </span>
@@ -38,18 +38,11 @@ export function AssetCategoryTabs({ activeCategory }: AssetCategoryTabsProps) {
               key={category.id}
               aria-current="page"
               className={cn(
-                "relative shrink-0 py-3 text-[13.5px] font-semibold whitespace-nowrap select-none",
-                isActive ? "text-[#315B37]" : "text-[#777E77]"
+                "relative shrink-0 py-2 text-[14.5px] font-medium whitespace-nowrap select-none",
+                isActive ? "text-[#141A13]" : "text-[#5F675C]"
               )}
             >
               {category.label}
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "absolute inset-x-0 bottom-0 h-[2.5px] rounded-full transition-all duration-200",
-                  isActive ? "bg-[#315B37] opacity-100" : "opacity-0"
-                )}
-              />
             </div>
           )
         })}

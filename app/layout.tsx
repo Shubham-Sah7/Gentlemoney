@@ -1,21 +1,14 @@
 import type { Metadata, Viewport } from "next"
-import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google"
+import { Figtree, JetBrains_Mono } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
 
-const inter = Inter({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-})
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-jakarta",
+  variable: "--font-figtree",
   display: "swap",
 })
 
@@ -34,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F7F8F5",
+  themeColor: "#FFFFFF",
 }
 
 export default function RootLayout({
@@ -48,8 +41,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "antialiased",
-        inter.variable,
-        plusJakartaSans.variable,
+        figtree.variable,
         fontMono.variable,
         "font-sans"
       )}

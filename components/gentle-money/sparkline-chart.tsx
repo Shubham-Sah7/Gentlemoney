@@ -104,7 +104,7 @@ export function SparklineChart({
   }, [data, baseline, height, width])
 
   const strokeColor = positive ? "var(--gm-pos-stroke)" : "var(--gm-neg-stroke)"
-  const fillColor = positive ? "#3F7D51" : "#C25A58"
+  const fillColor = positive ? "#3E9B4F" : "#D9544C"
 
   return (
     <svg
@@ -128,7 +128,7 @@ export function SparklineChart({
           x2={width - 2}
           y1={baselineY}
           y2={baselineY}
-          stroke="#DCE2D7"
+          stroke="#D5DBCF"
           strokeWidth="1"
           strokeDasharray="2.5 3"
         />

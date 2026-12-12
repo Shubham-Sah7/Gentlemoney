@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Calendar, Check, ShieldCheck } from "lucide-react"
+import { CalendarBlank, Check, ShieldCheck } from "@phosphor-icons/react"
 
 import { GentleMoneyLogo } from "@/components/gentle-money/icons"
 import {
@@ -38,146 +38,147 @@ export function MarketHeader({
   return (
     <header
       className={cn(
-        "bg-[radial-gradient(ellipse_95%_85%_at_50%_-15%,rgba(145,173,131,0.34),rgba(223,232,216,0.22)_58%,rgba(255,255,255,1)_100%)] px-4 pb-1.5",
-        showIosChrome ? "h-[92px] pt-[50px]" : "h-13 pt-2"
+        "bg-white px-4 pb-1.5",
+        showIosChrome ? "h-[100px] pt-[52px]" : "h-14 pt-2"
       )}
     >
       <div className="relative flex h-full w-full items-center justify-between">
-        {/* Left: Crisp circular editorial profile avatar matching Gentle Money header */}
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label="Account and workspace preferences"
-              className="rounded-full transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[#91AD83] active:scale-[0.95]"
-            >
-              <ProfileAvatar size="md" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            sideOffset={8}
-            className="w-64 rounded-[15px] border border-[#E9ECE6] bg-white p-3 shadow-[0_12px_30px_-8px_rgba(32,37,31,0.12)] ring-0"
-          >
-            <div className="flex items-center gap-2.5 border-b border-[#EFF2EC] pb-2.5">
-              <ProfileAvatar size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-[#20251F]">
-                  Shubham Sah
-                </p>
-                <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#777E77]">
-                  <GentleMoneyLogo size={13} />
-                  <span>Gentle Money · Track. Learn. Grow.</span>
-                </p>
-              </div>
-            </div>
+        <span className="flex items-center gap-2 text-[17px] font-medium tracking-[-0.02em]">
+          <GentleMoneyLogo size={24} />
+          Gentle Money
+        </span>
 
-            <div className="mt-2.5">
-              <ProfilePhotoControls />
-            </div>
-
-            <div className="mt-2.5 space-y-1.5 text-[12px]">
-              <div className="flex items-center justify-between rounded-xl bg-[#F7F8F5] px-2.5 py-2">
-                <span className="text-[#777E77]">Currency</span>
-                <span className="font-financial font-semibold text-[#20251F]">
-                  INR (₹)
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-xl bg-[#F7F8F5] px-2.5 py-2">
-                <span className="text-[#777E77]">Snapshot</span>
-                <span className="inline-flex items-center gap-1 font-medium text-[#315B37]">
-                  <ShieldCheck className="size-3.5" strokeWidth={1.7} />
-                  Sample EOD
-                </span>
-              </div>
-            </div>
-
-            {onOpenDesignSystem && (
+        <div className="flex items-center gap-2">
+          {/* Session date */}
+          <Popover open={dateOpen} onOpenChange={setDateOpen}>
+            <PopoverTrigger asChild>
               <button
                 type="button"
-                onClick={onOpenDesignSystem}
-                className="mt-2.5 w-full rounded-xl border border-[#E9ECE6] bg-white px-3 py-2 text-center text-[12px] font-medium text-[#315B37] transition-colors hover:bg-[#F7F8F5]"
+                aria-label={`Select market session date (${activeSession.shortDate})`}
+                title={activeSession.fullDate}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F4F6F1] px-3.5 text-[13px] font-medium text-[#141A13] transition-all hover:bg-[#EDF0E9] focus-visible:ring-2 focus-visible:ring-[#A9C088] focus-visible:outline-none active:scale-[0.96]"
               >
-                Inspect Design System →
+                <CalendarBlank
+                  className="size-3.5 text-[#2F5D1E]"
+                  weight="bold"
+                />
+                <span className="font-financial">
+                  {activeSession.shortDate.replace(/\s*'26$/, "")}
+                </span>
               </button>
-            )}
-          </PopoverContent>
-        </Popover>
-
-        {/* Center: Signature dark pill brand lockup */}
-        <div className="pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#20251F] px-3 py-1.5 text-white shadow-[0_2px_10px_rgba(32,37,31,0.14)] select-none">
-          <GentleMoneyLogo size={14} className="text-[#9EC490]" />
-          <span className="font-display text-[12px] leading-none font-semibold tracking-[-0.015em]">
-            Gentle Money
-          </span>
-        </div>
-
-        {/* Right: Symmetrical circular Calendar button matching left avatar */}
-        <Popover open={dateOpen} onOpenChange={setDateOpen}>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={`Select market session date (${activeSession.shortDate})`}
-              title={activeSession.fullDate}
-              className="flex size-9 items-center justify-center rounded-full border border-[#E9ECE6] bg-white text-[#20251F] shadow-[0_2px_6px_rgba(32,37,31,0.05)] transition-all hover:border-[#D4DDD0] hover:bg-[#FAFBF8] focus-visible:outline-2 focus-visible:outline-[#91AD83] active:scale-[0.95]"
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              className="w-60 rounded-[16px] border border-[#E6E9E2] bg-white p-2 shadow-[0_12px_30px_-8px_rgba(10,13,18,0.12)] ring-0"
             >
-              <Calendar
-                className="size-[17px] text-[#20251F]"
-                strokeWidth={1.75}
-              />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            sideOffset={8}
-            className="w-60 rounded-[15px] border border-[#E9ECE6] bg-white p-2 shadow-[0_12px_30px_-8px_rgba(32,37,31,0.12)] ring-0"
-          >
-            <div className="px-2 py-1.5">
-              <p className="text-[11px] font-semibold tracking-wide text-[#777E77] uppercase">
-                Market Session Snapshot
-              </p>
-              <p className="mt-0.5 text-[11px] text-[#777E77]">
-                Illustrative EOD figures for design preview
-              </p>
-            </div>
-            <div className="mt-1 space-y-1">
-              {MARKET_SESSIONS.map((session) => {
-                const isSelected = session.id === activeSession.id
-                return (
-                  <button
-                    key={session.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectSession(session.id)
-                      setDateOpen(false)
-                    }}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left transition-colors",
-                      isSelected
-                        ? "bg-[#EDF3EB] text-[#315B37]"
-                        : "text-[#20251F] hover:bg-[#F7F8F5]"
-                    )}
-                  >
-                    <div>
-                      <p className="text-[12.5px] font-medium">
-                        {session.fullDate}
-                      </p>
-                      <p className="text-[11px] text-[#777E77]">
-                        {session.sessionStatus}
-                      </p>
-                    </div>
-                    {isSelected && (
-                      <Check
-                        className="size-4 text-[#315B37]"
-                        strokeWidth={2}
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </PopoverContent>
-        </Popover>
+              <div className="px-2 py-1.5">
+                <p className="text-[11px] font-medium tracking-wide text-[#5F675C] uppercase">
+                  Market Session Snapshot
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#5F675C]">
+                  Illustrative EOD figures for design preview
+                </p>
+              </div>
+              <div className="mt-1 space-y-1">
+                {MARKET_SESSIONS.map((session) => {
+                  const isSelected = session.id === activeSession.id
+                  return (
+                    <button
+                      key={session.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectSession(session.id)
+                        setDateOpen(false)
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-[8px] px-2.5 py-2 text-left transition-colors",
+                        isSelected
+                          ? "bg-[#EAF1E4] text-[#2F5D1E]"
+                          : "text-[#141A13] hover:bg-[#F4F6F1]"
+                      )}
+                    >
+                      <div>
+                        <p className="text-[12.5px] font-medium">
+                          {session.fullDate}
+                        </p>
+                        <p className="text-[11px] text-[#5F675C]">
+                          {session.sessionStatus}
+                        </p>
+                      </div>
+                      {isSelected && (
+                        <Check
+                          className="size-4 text-[#2F5D1E]"
+                          weight="bold"
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
+          {/* Account */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Account and workspace preferences"
+                className="flex rounded-full transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-[#A9C088] active:scale-[0.95]"
+              >
+                <ProfileAvatar size="lg" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              sideOffset={8}
+              className="w-64 rounded-[16px] border border-[#E6E9E2] bg-white p-3 shadow-[0_12px_30px_-8px_rgba(10,13,18,0.12)] ring-0"
+            >
+              <div className="flex items-center gap-2.5 pb-1">
+                <ProfileAvatar size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-medium text-[#141A13]">
+                    Shubham Sah
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] text-[#5F675C]">
+                    <GentleMoneyLogo size={13} />
+                    <span>Track. Learn. Grow.</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-2.5">
+                <ProfilePhotoControls />
+              </div>
+
+              <div className="mt-2.5 space-y-1.5 text-[12px]">
+                <div className="flex items-center justify-between rounded-[8px] bg-[#F4F6F1] px-2.5 py-2">
+                  <span className="text-[#5F675C]">Currency</span>
+                  <span className="font-financial font-medium text-[#141A13]">
+                    INR (₹)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-[8px] bg-[#F4F6F1] px-2.5 py-2">
+                  <span className="text-[#5F675C]">Snapshot</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-[#2F5D1E]">
+                    <ShieldCheck className="size-3.5" weight="bold" />
+                    Sample EOD
+                  </span>
+                </div>
+              </div>
+
+              {onOpenDesignSystem && (
+                <button
+                  type="button"
+                  onClick={onOpenDesignSystem}
+                  className="mt-2.5 w-full rounded-[8px] border border-[#E6E9E2] bg-white px-3 py-2 text-center text-[12px] font-medium text-[#2F5D1E] transition-colors hover:bg-[#F4F6F1]"
+                >
+                  Inspect Design System →
+                </button>
+              )}
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
     </header>
   )
