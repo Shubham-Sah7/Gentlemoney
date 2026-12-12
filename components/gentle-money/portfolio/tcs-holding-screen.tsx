@@ -11,6 +11,7 @@ import {
   type SavedPriceAlert,
   type TcsChartRange,
 } from "@/lib/portfolio-data"
+import { buildSmoothPath } from "@/components/gentle-money/sparkline-chart"
 import { playDialTick } from "@/lib/sound-fx"
 import {
   GainLine,
@@ -45,101 +46,59 @@ function TcsPerformanceChart({
   onInspectPoint: (pt: { label: string; price: number } | null) => void
 }) {
   const [activeIndex, setActiveIndex] = React.useState<number | null>(null)
-  const points = TCS_PERFORMANCE_SERIES[range]
-  const width = 326
-  const height = 132
-  const padX = 6
-  const padTop = 16
-  const padBottom = 22
-  const innerW = width - padX * 2
-  const innerH = height - padTop - padBottom
-  const floorY = height - padBottom
+  const { points, caption } = TCS_PERFORMANCE_SERIES[range]
+  const gradientId = `tcs-area-${React.useId().replace(/:/g, "")}`
+  // Full screen width; the inset keeps the first and last dates on screen
+  const width = 390
+  const height = 180
+  const padX = 14
+  const padTop = 14
+  const floorY = height - 38
 
-  // Build dense stepped columns while preserving exact milestone stops
-  const barsData = React.useMemo(() => {
-    const out: Array<{
-      label: string
-      price: number
-      isMilestone: boolean
-      milestoneIdx?: number
-    }> = []
-    points.forEach((pt, idx) => {
-      out.push({
-        label: pt.label,
-        price: pt.price,
-        isMilestone: true,
-        milestoneIdx: idx,
-      })
-      const next = points[idx + 1]
-      if (next) {
-        const midPrice = Math.round((pt.price + next.price) / 2)
-        out.push({
-          label: pt.label,
-          price: midPrice,
-          isMilestone: false,
-        })
-      }
-    })
-    return out
-  }, [points])
+  // A far-off alert would flatten the price line, so it is only named in the key
+  const base = [...points.map((p) => p.price), avgBuyPrice]
+  const baseMin = Math.min(...base)
+  const baseMax = Math.max(...base)
+  const isAlertInView =
+    alertTriggerPrice !== undefined &&
+    alertTriggerPrice >= baseMin - (baseMax - baseMin) * 1.2
+  const minVal = isAlertInView ? Math.min(baseMin, alertTriggerPrice) : baseMin
+  const span = baseMax - minVal || 1
+  const toY = (val: number) =>
+    padTop + (1 - (val - minVal) / span) * (floorY - padTop)
 
-  const values = [
-    ...barsData.map((b) => b.price),
-    avgBuyPrice,
-    ...(alertTriggerPrice !== undefined ? [alertTriggerPrice] : []),
-  ]
-  const minVal = Math.min(...values) * 0.985
-  const maxVal = Math.max(...values) * 1.005
-  const span = maxVal - minVal || 1
-  const toY = (val: number) => padTop + (1 - (val - minVal) / span) * innerH
+  const stepX = (width - padX * 2) / (points.length - 1)
+  const coords = points.map((pt, idx) => ({
+    ...pt,
+    x: padX + idx * stepX,
+    y: toY(pt.price),
+  }))
 
   const avgY = toY(avgBuyPrice)
-  const alertY = alertTriggerPrice !== undefined ? toY(alertTriggerPrice) : null
-
-  const slotW = innerW / barsData.length
-  const barW = Math.max(12, Math.min(24, slotW * 0.74))
-
-  const columns = barsData.map((bar, idx) => {
-    const x = padX + idx * slotW + (slotW - barW) / 2
-    const topY = toY(bar.price)
-    const colH = Math.max(10, floorY - topY)
-    return {
-      ...bar,
-      x,
-      topY,
-      colH,
-      centerX: x + barW / 2,
-    }
-  })
-
-  const defaultIdx = columns.length - 1
-  const focusedIdx = activeIndex ?? defaultIdx
-  const activeCol = columns[focusedIdx] ?? columns[defaultIdx]
+  const lastIdx = coords.length - 1
+  const focusedIdx = activeIndex ?? lastIdx
+  const focused = coords[focusedIdx]
+  const linePath = buildSmoothPath(coords)
+  const areaPath = `${linePath} L ${coords[lastIdx].x} ${floorY + 8} L ${coords[0].x} ${floorY + 8} Z`
+  // Wide labels at either end hug the margin instead of running off screen
+  const hasWideTicks = points.length <= 5
 
   const handlePointer = (e: React.PointerEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const relX = ((e.clientX - rect.left) / rect.width) * width
-    let nearest = 0
-    let bestDist = Infinity
-    columns.forEach((col, idx) => {
-      const dist = Math.abs(col.centerX - relX)
-      if (dist < bestDist) {
-        bestDist = dist
-        nearest = idx
-      }
-    })
+    const nearest = Math.min(
+      lastIdx,
+      Math.max(0, Math.round((relX - padX) / stepX))
+    )
     if (nearest !== activeIndex) {
       playDialTick(
-        Math.min(
-          25,
-          Math.max(1, Math.round(((nearest + 1) / columns.length) * 18))
-        )
+        Math.max(1, Math.round(((nearest + 1) / coords.length) * 18))
       )
     }
     setActiveIndex(nearest)
     onInspectPoint({
-      label: columns[nearest].label,
-      price: columns[nearest].price,
+      label: coords[nearest].label,
+      price: coords[nearest].price,
     })
   }
 
@@ -149,161 +108,137 @@ function TcsPerformanceChart({
   }
 
   return (
-    <svg
-      key={range}
-      viewBox={`0 0 ${width} ${height}`}
-      className="w-full touch-none overflow-visible select-none"
-      role="img"
-      aria-label={`TCS ${range} interactive stepped column performance chart`}
-      onPointerMove={handlePointer}
-      onPointerDown={handlePointer}
-      onPointerLeave={clearPointer}
-    >
-      {/* Avg cost horizontal dotted baseline */}
-      <line
-        x1={padX}
-        x2={width - padX}
-        y1={avgY}
-        y2={avgY}
-        stroke="#6E8873"
-        strokeWidth="1"
-        strokeDasharray="2.5 3"
-      />
-      <text x={padX} y={avgY - 4} fill="#A3B5A4" fontSize="11" fontWeight="500">
-        Avg ₹4,000
-      </text>
-
-      {/* Stepped column bars */}
-      {columns.map((col, idx) => {
-        const isSelected = activeIndex === idx
-        const isLatest = activeIndex === null && idx === defaultIdx
-        const isDimmed = activeIndex !== null && activeIndex !== idx
-        const prevPrice = idx > 0 ? columns[idx - 1].price : col.price
-        const isUpStep = col.price >= prevPrice
-
-        const bodyColor =
-          isSelected || isLatest ? "#FFFFFF" : isUpStep ? "#3C6B45" : "#2C4534"
-        const capColor =
-          isSelected || isLatest ? "#FFFFFF" : isUpStep ? "#93D68F" : "#7E9582"
-
-        return (
-          <g
-            key={`${range}-${idx}`}
-            opacity={isDimmed ? 0.45 : 1}
-            className="animate-gm-bar-rise transition-opacity duration-150"
-            style={{ animationDelay: `${idx * 24}ms` }}
-          >
-            {/* Column body */}
-            <rect
-              x={Number(col.x.toFixed(2))}
-              y={Number(col.topY.toFixed(2))}
-              width={Number(barW.toFixed(2))}
-              height={Number(col.colH.toFixed(2))}
-              rx="3"
-              fill={bodyColor}
-              className="transition-colors duration-150"
+    <>
+      <div className="font-financial mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[12.5px] text-[#A3B5A4]">
+        <p>{caption}</p>
+        <div className="flex items-center gap-4">
+          <p className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="w-4 border-t border-dashed border-[#A3B5A4]"
             />
-            {/* Solid top cap */}
-            <rect
-              x={Number(col.x.toFixed(2))}
-              y={Number(col.topY.toFixed(2))}
-              width={Number(barW.toFixed(2))}
-              height="3"
-              rx="1.5"
-              fill={capColor}
-              className="transition-colors duration-150"
-            />
-          </g>
-        )
-      })}
+            Avg {formatInrCompact(avgBuyPrice)}
+          </p>
+          {alertTriggerPrice !== undefined && (
+            <p className="flex items-center gap-1.5 text-[#FF9C94]">
+              {isAlertInView && (
+                <span
+                  aria-hidden="true"
+                  className="w-4 border-t-[1.5px] border-[#FF9C94]"
+                />
+              )}
+              Alert {formatInrCompact(alertTriggerPrice)}
+              {!isAlertInView && ", below chart"}
+            </p>
+          )}
+        </div>
+      </div>
 
-      {/* Alert trigger target reference line */}
-      {alertY !== null && alertTriggerPrice !== undefined && (
-        <>
+      <svg
+        key={range}
+        viewBox={`0 0 ${width} ${height}`}
+        className="-mx-4 block w-[calc(100%+2rem)] max-w-none touch-none select-none"
+        role="img"
+        aria-label={`TCS price line. ${caption}. ${points
+          .map((p) => `${p.label}: ${formatInrCompact(p.price)}`)
+          .join(", ")}`}
+        onPointerMove={handlePointer}
+        onPointerDown={handlePointer}
+        onPointerLeave={clearPointer}
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#93D68F" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#93D68F" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {/* Average buy price */}
+        <line
+          x1={0}
+          x2={width}
+          y1={avgY}
+          y2={avgY}
+          stroke="#A3B5A4"
+          strokeWidth="1"
+          strokeDasharray="2.5 3"
+        />
+
+        {/* Alert price, solid so it differs from the dashed average */}
+        {isAlertInView && (
           <line
-            x1={padX}
-            x2={width - padX}
-            y1={alertY}
-            y2={alertY}
+            x1={0}
+            x2={width}
+            y1={toY(alertTriggerPrice)}
+            y2={toY(alertTriggerPrice)}
             stroke="#FF9C94"
-            strokeOpacity="0.65"
-            strokeWidth="1.1"
-            strokeDasharray="2.5 3"
+            strokeWidth="1.25"
           />
-          {/* Solid tag, so the price stays readable over the bars */}
-          <rect
-            x={width - padX - 80}
-            y={alertY - 9}
-            width={80}
-            height={18}
-            rx={9}
-            fill="#FF9C94"
-          />
-          <text
-            x={width - padX - 40}
-            y={alertY + 4}
-            textAnchor="middle"
-            fill="#13261A"
-            fontSize="11.5"
-            fontWeight="600"
-          >
-            Alert {formatInrCompact(alertTriggerPrice)}
-          </text>
-        </>
-      )}
+        )}
 
-      {/* Scrubbing hairline + active cap indicator */}
-      {activeIndex !== null && (
-        <>
+        {/* Same line, fill and end dot as the Market home graph */}
+        <path
+          d={areaPath}
+          fill={`url(#${gradientId})`}
+          className="animate-gm-area-in"
+        />
+        <path
+          d={linePath}
+          pathLength={1}
+          fill="none"
+          stroke="#93D68F"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="animate-gm-line-draw"
+        />
+        {activeIndex !== null && (
           <line
-            x1={activeCol.centerX}
-            x2={activeCol.centerX}
-            y1={padTop - 4}
-            y2={floorY}
-            stroke="#A9C088"
+            x1={focused.x}
+            x2={focused.x}
+            y1={focused.y}
+            y2={floorY + 8}
+            stroke="#FFFFFF"
+            strokeOpacity="0.35"
             strokeWidth="1"
-            strokeDasharray="2 2"
           />
+        )}
+        <g className="animate-gm-dot-in">
           <circle
-            cx={activeCol.centerX}
-            cy={Math.max(4, activeCol.topY - 5)}
-            r="2.5"
-            fill="#FFFFFF"
+            cx={focused.x}
+            cy={focused.y}
+            r="7"
+            fill="#93D68F"
+            fillOpacity="0.25"
           />
-        </>
-      )}
+          <circle cx={focused.x} cy={focused.y} r="3.5" fill="#FFFFFF" />
+        </g>
 
-      {/* Milestone axis labels */}
-      {columns.map((c, idx) => {
-        if (!c.isMilestone) return null
-        const mIdx = c.milestoneIdx ?? 0
-        if (
-          mIdx !== 0 &&
-          mIdx !== Math.floor(points.length / 2) &&
-          mIdx !== points.length - 1
-        ) {
-          return null
-        }
-        return (
+        {/* Every point carries its own date */}
+        {coords.map((pt, idx) => (
           <text
-            key={`${c.label}-${idx}`}
-            x={c.centerX}
-            y={height - 3}
+            key={`tick-${pt.label}`}
             textAnchor={
-              mIdx === 0
-                ? "start"
-                : mIdx === points.length - 1
-                  ? "end"
-                  : "middle"
+              !hasWideTicks || (idx > 0 && idx < lastIdx)
+                ? "middle"
+                : idx === 0
+                  ? "start"
+                  : "end"
             }
-            fill="#A3B5A4"
-            fontSize="11.5"
+            fill={idx === focusedIdx ? "#FFFFFF" : "#A3B5A4"}
+            fontSize="11"
+            fontWeight={idx === focusedIdx ? 600 : 400}
           >
-            {c.label}
+            <tspan x={pt.x} y={floorY + 21}>
+              {pt.tick[0]}
+            </tspan>
+            <tspan x={pt.x} y={floorY + 35}>
+              {pt.tick[1]}
+            </tspan>
           </text>
-        )
-      })}
-    </svg>
+        ))}
+      </svg>
+    </>
   )
 }
 

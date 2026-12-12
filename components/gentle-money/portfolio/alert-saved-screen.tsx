@@ -23,11 +23,6 @@ export function AlertSavedScreen({
   showIosChrome = false,
   transitionClass = "animate-gm-push",
 }: AlertSavedScreenProps) {
-  const dropDiff = Math.max(
-    0,
-    Math.round((alert.referencePrice - alert.triggerPrice) * 100) / 100
-  )
-
   return (
     <div
       className={cn("flex min-h-full flex-col bg-[#13261A]", transitionClass)}
@@ -106,51 +101,6 @@ export function AlertSavedScreen({
               <span className="font-financial shrink-0 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-medium text-[#198038]">
                 −{alert.dropPct}% target
               </span>
-            </div>
-
-            {/* Segmented visual threshold comparison strip */}
-            <div className="mt-3.5 rounded-[16px] bg-white p-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="text-[12.5px] font-medium text-[#5F675C]">
-                  Distance from today’s price
-                </span>
-                <span className="font-financial text-[12.5px] font-medium text-[#2F5D1E]">
-                  −{formatInrCompact(dropDiff)}
-                </span>
-              </div>
-
-              <div
-                className="mt-2.5 flex items-center gap-[3px]"
-                aria-hidden="true"
-              >
-                {Array.from({ length: 25 }, (_, i) => {
-                  const pctVal = i + 1
-                  const isFilled = pctVal <= alert.dropPct
-                  const isMarker = pctVal === alert.dropPct
-                  return (
-                    <span
-                      key={pctVal}
-                      className={cn(
-                        "animate-gm-bar-rise flex-1 rounded-[1.5px]",
-                        isMarker
-                          ? "h-[16px] bg-[#141A13]"
-                          : isFilled
-                            ? "h-[12px] bg-[#2F5D1E]"
-                            : "h-[12px] bg-[#DEE3D9]"
-                      )}
-                      style={{ animationDelay: `${100 + i * 12}ms` }}
-                    />
-                  )
-                })}
-              </div>
-
-              <div className="font-financial mt-1.5 flex items-center justify-between text-[12px] text-[#5F675C]">
-                <span>0% · {formatInrCompact(alert.referencePrice)}</span>
-                <span className="font-medium text-[#141A13]">
-                  Target −{alert.dropPct}%
-                </span>
-                <span>25%</span>
-              </div>
             </div>
 
             {/* Required crisp key-value confirmation list */}

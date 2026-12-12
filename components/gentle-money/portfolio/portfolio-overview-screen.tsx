@@ -3,11 +3,7 @@
 import * as React from "react"
 import { ArrowRight } from "@phosphor-icons/react"
 
-import {
-  CategoryIcon,
-  GentleMoneyLogo,
-  StockBrandIcon,
-} from "@/components/gentle-money/icons"
+import { CategoryIcon, GentleMoneyLogo } from "@/components/gentle-money/icons"
 import { GainLine, Money, Sheet } from "@/components/gentle-money/gentle-parts"
 import { AllocationRuler } from "@/components/gentle-money/portfolio/allocation-ruler"
 import {
@@ -23,7 +19,6 @@ import {
   formatInrCompact,
   PORTFOLIO_CATEGORIES,
   PORTFOLIO_OVERVIEW_SUMMARY,
-  STOCK_HOLDINGS,
   type PortfolioAssetCategoryId,
   type PortfolioCategoryAllocation,
 } from "@/lib/portfolio-data"
@@ -36,25 +31,6 @@ interface PortfolioOverviewScreenProps {
   showIosChrome?: boolean
   transitionClass?: string
   revealKey?: number
-}
-
-const SHARE_DOTS = 16
-
-function ShareDots({ category }: { category: PortfolioCategoryAllocation }) {
-  const filled = Math.max(1, Math.round((category.sharePct / 100) * SHARE_DOTS))
-  return (
-    <div className="flex items-center gap-[3px]" aria-hidden="true">
-      {Array.from({ length: SHARE_DOTS }, (_, i) => (
-        <span
-          key={i}
-          className="h-[6px] flex-1 rounded-full"
-          style={{
-            backgroundColor: i < filled ? category.barColor : "#DEE3D9",
-          }}
-        />
-      ))}
-    </div>
-  )
 }
 
 function CategoryGain({ category }: { category: PortfolioCategoryAllocation }) {
@@ -207,7 +183,7 @@ export function PortfolioOverviewScreen({
                 </button>
               </>
             ) : (
-              <span>Drag to see each asset</span>
+              <span>Tap a block to see its value</span>
             )}
           </div>
         </div>
@@ -233,15 +209,8 @@ export function PortfolioOverviewScreen({
                 <CategoryIcon category="stocks" className="size-9" />
                 Stocks
               </span>
-              <span className="flex items-center gap-1">
-                {STOCK_HOLDINGS.map((h) => (
-                  <StockBrandIcon
-                    key={h.id}
-                    symbol={h.symbol}
-                    monogram={h.monogram}
-                    className="size-8 rounded-[10px]"
-                  />
-                ))}
+              <span className="font-financial text-[12.5px] text-[#5F675C]">
+                {stocks.sharePct.toFixed(1)}%
               </span>
             </div>
 
@@ -257,15 +226,6 @@ export function PortfolioOverviewScreen({
               </div>
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#13261A] text-white transition-transform group-hover:translate-x-0.5">
                 <ArrowRight className="size-[18px]" weight="bold" />
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-center gap-3">
-              <div className="flex-1">
-                <ShareDots category={stocks} />
-              </div>
-              <span className="font-financial text-[12.5px] text-[#5F675C]">
-                {stocks.sharePct.toFixed(1)}%
               </span>
             </div>
           </button>
@@ -324,9 +284,6 @@ export function PortfolioOverviewScreen({
                       {formatInrCompact(cat.currentValue)}
                     </p>
                     <CategoryFigures category={cat} />
-                    <div className="mt-3.5">
-                      <ShareDots category={cat} />
-                    </div>
                   </>
                 )}
               </button>

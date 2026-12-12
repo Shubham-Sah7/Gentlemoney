@@ -171,41 +171,72 @@ export const STOCK_HOLDINGS: PortfolioStockHolding[] = [
   },
 ]
 
+export interface TcsPricePoint {
+  /** Full period name, shown above the price while a point is pressed. */
+  label: string
+  /** The two lines of text under the point. */
+  tick: [string, string]
+  price: number
+}
+
+/** Sample history ending Thu 10 Dec 2026. Each point is one whole period. */
 export const TCS_PERFORMANCE_SERIES: Record<
   TcsChartRange,
-  Array<{ label: string; price: number }>
+  { caption: string; points: TcsPricePoint[] }
 > = {
-  "1W": [
-    { label: "Mon", price: 4095 },
-    { label: "Tue", price: 4118 },
-    { label: "Wed", price: 4104 },
-    { label: "Thu", price: 4142 },
-    { label: "Fri", price: 4160 },
-  ],
-  "1M": [
-    { label: "W1", price: 3988 },
-    { label: "W2", price: 4035 },
-    { label: "W3", price: 4072 },
-    { label: "W4", price: 4050 },
-    { label: "W5", price: 4115 },
-    { label: "Now", price: 4160 },
-  ],
-  "3M": [
-    { label: "Sep", price: 3910 },
-    { label: "Oct", price: 3965 },
-    { label: "Oct Mid", price: 4020 },
-    { label: "Nov", price: 3992 },
-    { label: "Nov Mid", price: 4088 },
-    { label: "Dec", price: 4160 },
-  ],
-  "1Y": [
-    { label: "Q1", price: 3780 },
-    { label: "Q2", price: 3860 },
-    { label: "Q3", price: 3945 },
-    { label: "Oct", price: 4000 },
-    { label: "Nov", price: 4090 },
-    { label: "Dec", price: 4160 },
-  ],
+  "1W": {
+    caption: "Daily price, last 5 trading days",
+    points: [
+      { label: "Fri 4 Dec", tick: ["Fri", "4 Dec"], price: 4095 },
+      { label: "Mon 7 Dec", tick: ["Mon", "7 Dec"], price: 4118 },
+      { label: "Tue 8 Dec", tick: ["Tue", "8 Dec"], price: 4104 },
+      { label: "Wed 9 Dec", tick: ["Wed", "9 Dec"], price: 4142 },
+      { label: "Thu 10 Dec", tick: ["Thu", "10 Dec"], price: 4160 },
+    ],
+  },
+  "1M": {
+    caption: "Weekly price, last 4 weeks",
+    points: [
+      { label: "week to 19 Nov", tick: ["19", "Nov"], price: 4035 },
+      { label: "week to 26 Nov", tick: ["26", "Nov"], price: 4072 },
+      { label: "week to 3 Dec", tick: ["3", "Dec"], price: 4050 },
+      { label: "week to 10 Dec", tick: ["10", "Dec"], price: 4160 },
+    ],
+  },
+  "3M": {
+    caption: "Weekly price, last 12 weeks",
+    points: [
+      { label: "week to 24 Sep", tick: ["24", "Sep"], price: 3938 },
+      { label: "week to 1 Oct", tick: ["1", "Oct"], price: 3965 },
+      { label: "week to 8 Oct", tick: ["8", "Oct"], price: 3980 },
+      { label: "week to 15 Oct", tick: ["15", "Oct"], price: 4020 },
+      { label: "week to 22 Oct", tick: ["22", "Oct"], price: 4035 },
+      { label: "week to 29 Oct", tick: ["29", "Oct"], price: 4006 },
+      { label: "week to 5 Nov", tick: ["5", "Nov"], price: 3992 },
+      { label: "week to 12 Nov", tick: ["12", "Nov"], price: 3988 },
+      { label: "week to 19 Nov", tick: ["19", "Nov"], price: 4035 },
+      { label: "week to 26 Nov", tick: ["26", "Nov"], price: 4072 },
+      { label: "week to 3 Dec", tick: ["3", "Dec"], price: 4050 },
+      { label: "week to 10 Dec", tick: ["10", "Dec"], price: 4160 },
+    ],
+  },
+  "1Y": {
+    caption: "Monthly price, Jan to Dec",
+    points: [
+      { label: "January 2026", tick: ["Jan", "’26"], price: 3780 },
+      { label: "February 2026", tick: ["Feb", "’26"], price: 3815 },
+      { label: "March 2026", tick: ["Mar", "’26"], price: 3860 },
+      { label: "April 2026", tick: ["Apr", "’26"], price: 3842 },
+      { label: "May 2026", tick: ["May", "’26"], price: 3895 },
+      { label: "June 2026", tick: ["Jun", "’26"], price: 3945 },
+      { label: "July 2026", tick: ["Jul", "’26"], price: 3920 },
+      { label: "August 2026", tick: ["Aug", "’26"], price: 3905 },
+      { label: "September 2026", tick: ["Sep", "’26"], price: 3938 },
+      { label: "October 2026", tick: ["Oct", "’26"], price: 4006 },
+      { label: "November 2026", tick: ["Nov", "’26"], price: 4072 },
+      { label: "December 2026", tick: ["Dec", "’26"], price: 4160 },
+    ],
+  },
 }
 
 export const ALERT_DROP_PRESETS = [3, 5, 10] as const

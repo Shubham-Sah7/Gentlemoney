@@ -20,7 +20,9 @@ interface SparklineChartProps {
  * Generates smooth cubic Bezier path segments through plotted coordinates
  * so financial sparklines read cleanly without jagged polyline artifacts.
  */
-function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
+export function buildSmoothPath(
+  points: Array<{ x: number; y: number }>
+): string {
   if (points.length === 0) return ""
   if (points.length === 1) return `M ${points[0].x} ${points[0].y}`
 

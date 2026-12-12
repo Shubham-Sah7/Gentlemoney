@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { BellRinging, CaretDown, CaretRight } from "@phosphor-icons/react"
+import { BellRinging, CaretDown } from "@phosphor-icons/react"
 
 import { StockBrandIcon } from "@/components/gentle-money/icons"
 import {
@@ -127,23 +127,14 @@ export function StocksCategoryScreen({
                     </p>
                   </div>
 
-                  {/* Right opens a screen, down unfolds in place */}
-                  {isTcs ? (
-                    <CaretRight
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-[#2F5D1E] transition-transform duration-200 group-hover:translate-x-0.5"
-                      weight="bold"
-                    />
-                  ) : (
-                    <CaretDown
-                      aria-hidden="true"
-                      className={cn(
-                        "size-3.5 shrink-0 text-[#2F5D1E] transition-transform duration-200",
-                        isExpanded && "rotate-180"
-                      )}
-                      weight="bold"
-                    />
-                  )}
+                  <CaretDown
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3.5 shrink-0 text-[#2F5D1E] transition-transform duration-200",
+                      isExpanded && "rotate-180"
+                    )}
+                    weight="bold"
+                  />
                 </button>
 
                 {/* Smooth CSS grid accordion for secondary holdings */}

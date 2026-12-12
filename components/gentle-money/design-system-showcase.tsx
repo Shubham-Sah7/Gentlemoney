@@ -343,8 +343,7 @@ export function DesignSystemShowcase({
 
             <p className="text-[12px] leading-relaxed text-[#5F675C]">
               Logos keep their own colours. Each asset class keeps one colour
-              everywhere: its icon, its dots and its part of the portfolio
-              ruler.
+              everywhere: its icon and its part of the portfolio ruler.
             </p>
           </div>
         </section>

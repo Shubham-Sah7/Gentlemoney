@@ -11,8 +11,16 @@ import { cn } from "@/lib/utils"
 
 const TICKS = 50
 
+/** Names short enough to sit under their own block. */
+const BLOCK_LABELS: Record<PortfolioAssetCategoryId, string> = {
+  stocks: "Stocks",
+  "mutual-funds": "Mutual Funds",
+  "fixed-deposits": "Deposits",
+  gold: "Gold",
+}
+
 /** Splits 50 ticks (2% each) across categories by largest remainder. */
-const TICK_OWNERS: PortfolioAssetCategoryId[] = (() => {
+const BLOCKS = (() => {
   const exact = PORTFOLIO_CATEGORIES.map((c) => (c.sharePct / 100) * TICKS)
   const counts = exact.map(Math.floor)
   const order = exact
@@ -24,16 +32,11 @@ const TICK_OWNERS: PortfolioAssetCategoryId[] = (() => {
     counts[i] += 1
     left -= 1
   }
-  return PORTFOLIO_CATEGORIES.flatMap((c, i) =>
-    Array.from({ length: counts[i] }, () => c.id)
-  )
+  return PORTFOLIO_CATEGORIES.map((category, i) => ({
+    category,
+    ticks: counts[i],
+  }))
 })()
-
-function middleTick(id: PortfolioAssetCategoryId): number {
-  const first = TICK_OWNERS.indexOf(id)
-  const last = TICK_OWNERS.lastIndexOf(id)
-  return Math.round((first + last) / 2)
-}
 
 interface AllocationRulerProps {
   selected: PortfolioAssetCategoryId | null
@@ -41,46 +44,59 @@ interface AllocationRulerProps {
 }
 
 /**
- * The whole portfolio as a ruler. Dragging moves a marker across it and
- * reports which asset that slice of money belongs to.
+ * The whole portfolio as one named block per asset. Tapping or dragging onto
+ * a block raises all of it and quiets the rest.
  */
 export function AllocationRuler({ selected, onSelect }: AllocationRulerProps) {
-  const [dragTick, setDragTick] = React.useState<number | null>(null)
-  const draggingRef = React.useRef(false)
+  const isDraggingRef = React.useRef(false)
+  const lastTickRef = React.useRef<number | null>(null)
 
-  // A tile tap moves selection without a drag, so fall back to its middle
-  const marker =
-    selected === null
-      ? null
-      : dragTick !== null && TICK_OWNERS[dragTick] === selected
-        ? dragTick
-        : middleTick(selected)
+  const selectedIndex = BLOCKS.findIndex((b) => b.category.id === selected)
 
-  const moveTo = (tick: number) => {
-    const next = Math.min(TICKS - 1, Math.max(0, tick))
-    if (next === marker) return
-    const owner = TICK_OWNERS[next]
-    playDialTick((next + 1) / 2, owner !== selected)
-    setDragTick(next)
-    if (owner !== selected) onSelect(owner)
+  const selectIndex = (index: number) => {
+    const next = Math.min(BLOCKS.length - 1, Math.max(0, index))
+    if (next === selectedIndex) return
+    playDialTick((next + 1) * 5, true)
+    onSelect(BLOCKS[next].category.id)
   }
 
-  const moveToPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+  const selectFromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const blocks = Array.from(e.currentTarget.children)
+    // The gap after a block belongs to whichever block is closer
+    const index = blocks.findIndex((el, i) => {
+      const next = blocks[i + 1]
+      if (!next) return true
+      const edge =
+        (el.getBoundingClientRect().right + next.getBoundingClientRect().left) /
+        2
+      return e.clientX < edge
+    })
+
     const rect = e.currentTarget.getBoundingClientRect()
-    if (rect.width <= 0) return
-    moveTo(Math.floor(((e.clientX - rect.left) / rect.width) * TICKS))
+    const tick = Math.floor(((e.clientX - rect.left) / rect.width) * TICKS)
+    if (index !== selectedIndex) {
+      selectIndex(index)
+    } else if (lastTickRef.current !== null && tick !== lastTickRef.current) {
+      playDialTick(Math.min(25, Math.max(1, (tick + 1) / 2)), false)
+    }
+    lastTickRef.current = tick
   }
 
-  const active = PORTFOLIO_CATEGORIES.find((c) => c.id === selected)
+  const endDrag = () => {
+    isDraggingRef.current = false
+    lastTickRef.current = null
+  }
+
+  const active = BLOCKS[selectedIndex]?.category
 
   return (
     <div
       role="slider"
       tabIndex={0}
       aria-label="Portfolio allocation"
-      aria-valuemin={1}
-      aria-valuemax={TICKS}
-      aria-valuenow={marker === null ? 1 : marker + 1}
+      aria-valuemin={0}
+      aria-valuemax={BLOCKS.length}
+      aria-valuenow={selectedIndex + 1}
       aria-valuetext={
         active
           ? `${active.name}, ${active.sharePct.toFixed(1)}% of portfolio`
@@ -88,53 +104,66 @@ export function AllocationRuler({ selected, onSelect }: AllocationRulerProps) {
       }
       onPointerDown={(e) => {
         primeAudio()
-        draggingRef.current = true
+        isDraggingRef.current = true
         e.currentTarget.setPointerCapture(e.pointerId)
-        moveToPointer(e)
+        selectFromPointer(e)
       }}
       onPointerMove={(e) => {
-        if (draggingRef.current) moveToPointer(e)
+        if (isDraggingRef.current) selectFromPointer(e)
       }}
-      onPointerUp={() => {
-        draggingRef.current = false
-      }}
-      onPointerCancel={() => {
-        draggingRef.current = false
-      }}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
           e.preventDefault()
-          moveTo((marker ?? -1) + 1)
+          selectIndex(selectedIndex + 1)
         } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
           e.preventDefault()
-          moveTo((marker ?? 1) - 1)
+          selectIndex(selectedIndex - 1)
         } else if (e.key === "Escape") {
           onSelect(null)
         }
       }}
-      className="relative flex h-14 cursor-ew-resize touch-pan-y items-end rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-[#93D68F]/60"
+      className="flex cursor-pointer touch-pan-y gap-2 rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-[#93D68F]/60"
     >
-      {TICK_OWNERS.map((owner, i) => {
-        const cat = PORTFOLIO_CATEGORIES.find((c) => c.id === owner)
-        const isMarker = marker === i
-        // Ticks swell around the marker so the pointer's slice is easy to see
-        const lens =
-          marker === null ? 0 : 22 * Math.exp(-((i - marker) ** 2) / 10)
+      {BLOCKS.map(({ category, ticks }, blockIndex) => {
+        const isSelected = category.id === selected
+        const isQuiet = selected !== null && !isSelected
+        const isLast = blockIndex === BLOCKS.length - 1
         return (
-          <span key={i} className="flex h-full flex-1 items-end justify-center">
+          <div
+            key={category.id}
+            className="min-w-0 basis-0"
+            style={{ flexGrow: ticks }}
+          >
+            {/* Fades the row, as the bars' entry animation holds their opacity */}
+            <div
+              className={cn(
+                "flex h-12 items-end justify-between transition-opacity duration-200",
+                isQuiet && "opacity-35"
+              )}
+            >
+              {Array.from({ length: ticks }, (_, i) => (
+                <span
+                  key={i}
+                  className="animate-gm-bar-rise w-[3px] rounded-full transition-[height] duration-200 ease-out"
+                  style={{
+                    height: isSelected ? 48 : 30,
+                    backgroundColor: category.barColor,
+                  }}
+                />
+              ))}
+            </div>
             <span
               className={cn(
-                "animate-gm-bar-rise rounded-full transition-[height,opacity] duration-150 ease-out",
-                isMarker ? "w-[5px]" : "w-[3px]"
+                "mt-2 flex text-[12.5px] leading-5 whitespace-nowrap transition-colors duration-200",
+                isLast && "justify-end",
+                isSelected ? "font-medium text-white" : "text-[#A3B5A4]"
               )}
-              style={{
-                height: isMarker ? 56 : 30 + lens,
-                backgroundColor: isMarker ? "#FFFFFF" : cat?.barColor,
-                opacity: selected === null || owner === selected ? 1 : 0.35,
-                animationDelay: `${i * 8}ms`,
-              }}
-            />
-          </span>
+            >
+              {BLOCK_LABELS[category.id]}
+            </span>
+          </div>
         )
       })}
     </div>
