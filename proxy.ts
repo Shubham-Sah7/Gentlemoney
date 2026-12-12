@@ -1,6 +1,14 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
+import { NextResponse } from 'next/server';
 
-export default clerkMiddleware();
+const hasClerkKeys = Boolean(
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY
+);
+
+// Clerk throws on every request without its keys. No page needs sign-in yet,
+// so run without it until both keys are set. Add the keys before building
+// anything private: without them, no route is protected.
+export default hasClerkKeys ? clerkMiddleware() : () => NextResponse.next();
 
 export const config = {
   matcher: [
